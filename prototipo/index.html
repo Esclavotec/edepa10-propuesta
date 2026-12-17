@@ -23,6 +23,31 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--ft);over
 button,input,select{font:inherit;color:inherit}
 h1,h2,h3,p{margin:0}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+/* Animación de entrada */
+.intro{position:absolute;inset:0;z-index:30;background:var(--pri);color:var(--on);display:grid;place-content:center;justify-items:center;gap:14px;animation:introSale .45s cubic-bezier(.6,0,.8,.2) 1.75s forwards}
+.intro svg{width:120px;height:120px;overflow:visible}
+.intro .b{transform-box:fill-box;transform-origin:50% 100%;animation:barra .55s cubic-bezier(.2,1.4,.4,1) both}
+.intro .b1{animation-delay:.15s}.intro .b2{animation-delay:.3s}.intro .b3{animation-delay:.45s}
+.intro .pt{transform-box:fill-box;transform-origin:center;animation:punto .45s cubic-bezier(.2,1.8,.4,1) .85s both}
+.intro h2{font:800 34px/1 var(--fd);font-stretch:112%;animation:sube .5s cubic-bezier(.2,.8,.2,1) 1s both}
+.intro p{font-size:14px;opacity:.85;animation:sube .5s cubic-bezier(.2,.8,.2,1) 1.15s both}
+@keyframes barra{from{transform:scaleY(0)}}
+@keyframes punto{from{transform:scale(0)}}
+@keyframes sube{from{opacity:0;transform:translateY(12px)}}
+@keyframes introSale{to{opacity:0;transform:scale(1.06);visibility:hidden}}
+/* Bienvenida con el rol */
+.bienv{position:absolute;inset:0;z-index:30;background:var(--rc);color:#fff;display:grid;place-content:center;justify-items:center;text-align:center;gap:10px;padding:24px;animation:bvEntra .3s ease-out both,bvSale .4s cubic-bezier(.6,0,.8,.2) 1.7s forwards}
+.bienv .ic{width:96px;height:96px;border-radius:50%;background:rgba(255,255,255,.16);display:grid;place-items:center;animation:pop .5s cubic-bezier(.2,1.6,.4,1) .1s both}
+.bienv .ic svg{width:52px;height:52px}
+.bienv .ok{font-size:14px;font-weight:600;opacity:.9;display:flex;gap:6px;align-items:center;animation:sube .4s ease-out .3s both}
+.bienv .ok path{stroke-dasharray:24;stroke-dashoffset:0;animation:traza .45s ease-out .35s both}
+.bienv .rol{font:800 38px/1 var(--fd);font-stretch:112%;animation:sube .45s cubic-bezier(.2,.8,.2,1) .5s both}
+.bienv .nom{font-size:17px;animation:sube .45s cubic-bezier(.2,.8,.2,1) .65s both}
+.bienv .det{font-size:13px;opacity:.85;max-width:260px;animation:sube .45s ease-out .8s both}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+@keyframes traza{from{stroke-dashoffset:24}}
+@keyframes bvEntra{from{opacity:0}}
+@keyframes bvSale{to{opacity:0;transform:translateY(-16px);visibility:hidden}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* Panel de revisión */
@@ -34,6 +59,7 @@ h1,h2,h3,p{margin:0}
 #rev a small{display:block;font-weight:400;opacity:.8;font-size:13px;line-height:1.35}
 #rev a:hover,#rev a[aria-current]{background:color-mix(in srgb,var(--on) 16%,transparent)}
 .per.mas{text-decoration:none;color:inherit;display:flex;gap:12px;align-items:center}.per.mas svg{width:24px;height:24px;flex:none;color:var(--pri)}
+#rev .repetir{background:none;border:1px solid color-mix(in srgb,var(--on) 45%,transparent);color:var(--on);border-radius:10px;min-height:40px;font-weight:600;cursor:pointer}
 #rev .nota{font-size:13px;line-height:1.45;opacity:.9;border-top:1px solid color-mix(in srgb,var(--on) 30%,transparent);padding-top:14px}
 .roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .roles button{min-height:44px;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--on) 45%,transparent);background:transparent;color:inherit;font-weight:600;cursor:pointer}
@@ -211,6 +237,7 @@ th{font-size:12px;color:var(--mut);border-top:0}
     <div class="roles" id="roles"></div>
   </div>
   <div class="full" id="mapa-rev"></div>
+  <button class="repetir full" data-act="intro">▶ Repetir la animación de entrada</button>
   <p class="nota full">Todo lo que ves es ficticio: personas, cupos, asistencia y la hora (miércoles 9 de diciembre, 10:12, de la semana de EDEPA 9). En este visor la cámara, el GPS, las notificaciones y las descargas están bloqueados, por eso se simulan con botones.</p>
 </aside>
 <main id="stage">
@@ -225,6 +252,7 @@ th{font-size:12px;color:var(--mut);border-top:0}
     <nav class="tabs" id="tabs" aria-label="Secciones"></nav>
     <div class="aviso" id="aviso" role="status"></div>
     <div id="capa"></div>
+    <div id="anim"></div>
   </div>
 </main>
 <script src="datos.js"></script>
@@ -499,9 +527,29 @@ function revisar(r) {
   $('#mapa-rev').innerHTML = grupos.map(([g, l]) => `<h2 style="margin-top:10px">${g}</h2>${l.map(k => `<a href="#${k}" ${k === r ? 'aria-current="page"' : ''}>${RUTAS[k].t}<small>${RUTAS[k].nota}</small></a>`).join('')}`).join('');
   $('#ir').innerHTML = grupos.flatMap(([g, l]) => l).concat(r === 'mas' ? ['mas'] : []).map(k => `<option value="${k}" ${k === r ? 'selected' : ''}>${RUTAS[k].t}</option>`).join('');
 }
+/* ---------- Animaciones ---------- */
+const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function animIntro() {
+  $('#anim').innerHTML = `<div class="intro" aria-hidden="true"><svg viewBox="0 0 38 38"><rect width="38" height="38" rx="10" fill="rgba(255,255,255,.12)"/><rect class="b b1" x="7" y="22" width="5" height="9" rx="1.5" fill="#fff"/><rect class="b b2" x="14" y="16" width="5" height="15" rx="1.5" fill="#fff"/><rect class="b b3" x="21" y="10" width="5" height="21" rx="1.5" fill="#fff"/><circle class="pt" cx="30" cy="9" r="3.2" fill="var(--acc)"/></svg><h2>EDEPA 10</h2><p>Propuesta · logo provisional</p></div>`;
+  setTimeout(() => { $('#anim').innerHTML = ''; }, reducido ? 600 : 2250);
+}
+const ROLINFO = {
+  participante: { c: '#1243a8', d: 'Tu cronograma, tu agenda y tu QR.', i: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0' },
+  edecan: { c: '#137a45', d: 'Tus salas, la asistencia y tu agenda.', i: 'M5 21V4M5 4h11l-2 4 2 4H5' },
+  organizador: { c: '#d4155f', d: 'Todo el evento y la exportación de asistencia.', i: 'M9 4h6v3H9zM7 5H5v16h14V5h-2M9 12h6M9 16h4' },
+  admin: { c: '#0f1a33', d: 'Acceso completo, incluidos códigos y roles.', i: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z' }
+};
+function animRol(c) {
+  const R = ROLINFO[c.rol];
+  $('#anim').innerHTML = `<div class="bienv" style="--rc:${R.c}" role="status"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${R.i}"/></svg></div>
+    <div class="ok"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>Código válido · entrás como</div>
+    <div class="rol">${ROLN[c.rol]}</div><div class="nom">Hola, ${esc(c.nombre.split(' ')[0])}</div><div class="det">${R.d}</div></div>`;
+  setTimeout(() => { $('#anim').innerHTML = ''; }, reducido ? 900 : 2150);
+}
 function entrar(cod) {
   const c = [...E.CODIGOS, ...st.extra].find(x => x.c === cod.trim().toUpperCase());
   if (!c) { $('#err').textContent = 'Ese código no existe o fue desactivado. Revisalo o pedí ayuda en la mesa de inscripción.'; return; }
+  animRol(c);
   st.rol = c.rol; location.hash = TABS[c.rol][0]; render();
 }
 function irA(k) { if (k === 'ingreso') st.rol = null; st.abierta = ''; if (location.hash.slice(1) === k) render(); else location.hash = k; }
@@ -515,6 +563,7 @@ document.addEventListener('click', e => {
   const v = a.dataset.v, s = S[v];
   if (!puede(a.dataset.act)) { e.preventDefault(); return; } // acción ajena al rol: se ignora sin mostrar nada
   switch (a.dataset.act) {
+    case 'intro': animIntro(); break;
     case 'usar': $('#codigo').value = v; entrar(v); break;
     case 'rol': st.abierta = ''; entrar(E.CODIGOS.find(c => c.rol === v).c); break;
     case 'salir': e.preventDefault(); irA('ingreso'); break;
@@ -573,6 +622,7 @@ setInterval(() => {
   cv.textContent = codigoVirtual(s.id, t); $('#cvbar').style.width = (r / 30 * 100) + '%'; $('#cvs').textContent = 'cambia en ' + r + ' s';
 }, 1000);
 render();
+animIntro();
 }
 </script>
 </body>
