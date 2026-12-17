@@ -23,4 +23,4 @@ Basada en el cronograma y los croquis de EDEPA 9 (los originales no se modificar
 - No se suben claves, cuentas de servicio ni datos personales reales.
 - Las credenciales de Firebase y FCM van en secretos de GitHub, nunca en el código.
 
-Ver [`docs/flujo.md`](docs/flujo.md) para los diagramas de flujo.
+Ver [`docs/flujo.md`](docs/flujo.md) para los diagramas de flujo y [`docs/decisiones.md`](docs/decisiones.md) para decisiones pendientes.
