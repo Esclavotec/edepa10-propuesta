@@ -136,8 +136,15 @@ input.in,select.in{width:100%;min-height:48px;border-radius:12px;border:1.5px so
 .mapa rect.b{fill:light-dark(#fff,#26324a);stroke:light-dark(#9aa6b2,#4b5868)}
 .mapa rect.ev{fill:light-dark(#d6e2fb,#1d3557);stroke:var(--pri);stroke-width:1.5;cursor:pointer}
 .mapa rect.sel{fill:var(--pri);stroke:var(--pri)}
-.mapa text{font:600 11px var(--ft);fill:var(--ink);pointer-events:none}
-.mapa text.sel{fill:var(--on)}
+.mapa rect.ap{stroke-dasharray:5 3}
+.mapa rect.pz{fill:none}
+.mapa text{font:500 10.5px var(--ft);fill:var(--mut);pointer-events:none;stroke:light-dark(#e3ecd9,#132018);stroke-width:3.5px;paint-order:stroke}
+.mapa text.ev{font-weight:700;fill:var(--pri)}
+.mapa text.sel{fill:var(--acc)}
+.mapa text.yo{fill:var(--acc);font-weight:700}
+.mapa .esc path{fill:none;stroke:var(--ink);stroke-width:2}
+.mapa .esc text,.mapa .nte text{fill:var(--ink);font-weight:700}
+.mapa .nte path{fill:var(--ink)}
 .lug{padding:14px;border-radius:16px;border:1.5px solid var(--line);display:grid;gap:8px}
 .lug h3{font:700 20px/1.15 var(--fd)}
 .dist{font:800 26px/1 var(--fd);color:var(--pri)}
@@ -373,16 +380,17 @@ V.mapa = () => {
   const hoy = E.SES.filter(s => s.dia === st.dia && (L.salas || []).includes(s.sala));
   const m = Math.round(dist(pxLL(...YO), [L.lat, L.lng]));
   return `<h2 class="t">Mapa</h2><p class="lead">Edificios del evento en azul. Tocá uno.</p>
-  <div class="mapa"><svg viewBox="340 320 440 470" role="img" aria-label="Plano del campus con los edificios del evento">
-  <path d="M340 700 C 450 690 560 700 780 690" stroke="light-dark(#fff,#2b3a33)" stroke-width="10" fill="none"/>
-  <path d="M560 330 C 556 450 566 560 560 790" stroke="light-dark(#fff,#2b3a33)" stroke-width="10" fill="none"/>
-  ${E.LUGARES.map(l => `<rect class="${l.lat ? 'ev' : 'b'} ${l.id === L.id ? 'sel' : ''}" ${l.lat ? `data-act="lugar" data-v="${l.id}" tabindex="0" role="button" aria-label="${esc(l.n)}"` : ''} x="${l.x - l.w / 2}" y="${l.y - l.h / 2}" width="${l.w}" height="${l.h}" rx="3"/><text class="${l.id === L.id ? 'sel' : ''}" x="${l.x}" y="${l.y + 4}" text-anchor="middle">${esc(l.n.replace('Edificio ', '').replace('Comedor institucional', 'Comedor').replace('Centro de las Artes', 'Artes'))}</text>`).join('')}
-  <circle cx="${YO[0]}" cy="${YO[1]}" r="14" fill="var(--acc)" opacity=".18"/><circle cx="${YO[0]}" cy="${YO[1]}" r="6" fill="var(--acc)" stroke="#fff" stroke-width="2"/><text x="${YO[0] + 10}" y="${YO[1] + 22}">Usted</text>
+  <div class="mapa"><svg viewBox="340 300 440 490" role="img" aria-label="Croquis del campus con los edificios del evento">
+  ${E.LUGARES.map(l => `<rect class="${l.lat ? 'ev' : 'b'} ${l.id === L.id ? 'sel' : ''} ${l.ap || l.plaza ? 'ap' : ''} ${l.plaza ? 'pz' : ''}" ${l.lat ? `data-act="lugar" data-v="${l.id}" tabindex="0" role="button" aria-label="${esc(l.n)}"` : ''} x="${l.x - l.w / 2}" y="${l.y - l.h / 2}" width="${l.w}" height="${l.h}" rx="3"/>`).join('')}
+  ${E.LUGARES.map(l => `<text class="${l.lat ? 'ev' : ''} ${l.id === L.id ? 'sel' : ''}" x="${l.x}" y="${l.plaza ? l.y + l.h / 2 + 11 : l.y - l.h / 2 - 4}" text-anchor="middle">${esc(l.c)}</text>`).join('')}
+  <circle cx="${YO[0]}" cy="${YO[1]}" r="14" fill="var(--acc)" opacity=".18"/><circle cx="${YO[0]}" cy="${YO[1]}" r="6" fill="var(--acc)" stroke="#fff" stroke-width="2"/><text class="yo" x="${YO[0] + 10}" y="${YO[1] + 22}">Usted</text>
+  <g class="esc" transform="translate(352 772)"><path d="M0 -5V0H70.5V-5"/><text x="0" y="-9" text-anchor="start">50 m</text></g>
+  <g class="nte" transform="translate(760 340)"><path d="M0 -14L7 6L0 2L-7 6Z"/><text y="20" text-anchor="middle">N</text></g>
   </svg></div>
-  <div class="lug"><h3>${esc(L.n)}</h3><p class="dist">${m} m <small>· unos ${Math.max(1, Math.round(m / 75))} min a pie · GPS simulado</small></p>
+  <div class="lug"><h3>${esc(L.n)}${L.ap ? ' <small style="font:500 13px var(--ft);color:var(--warn)">(aprox.)</small>' : ''}</h3><p class="dist">${m} m <small>· unos ${Math.max(1, Math.round(m / 75))} min a pie · GPS simulado</small></p>
   ${hoy.length ? `<p style="font-size:14px"><b>${DIA[st.dia].n}:</b> ${hoy.map(s => esc((s.cod || s.tit) + ' ' + s.ini)).join(', ')}</p>` : `<p style="font-size:14px;color:var(--mut)">Sin actividades el ${DIA[st.dia].n.toLowerCase()}.</p>`}
   <a class="btn pri full" href="https://www.google.com/maps/dir/?api=1&destination=${L.lat},${L.lng}&travelmode=walking" target="_blank" rel="noopener">Cómo llegar</a></div>
-  <p style="font-size:13px;color:var(--mut);margin-top:10px">Posiciones tomadas del croquis de EDEPA 9; algunas son aproximadas y se confirman antes del evento.</p>`;
+  <p style="font-size:13px;color:var(--mut);margin-top:10px">Plano simple del croquis de EDEPA 9. Los bordes punteados son ubicaciones aproximadas que se confirman antes del evento.</p>`;
 };
 
 V.cerca = () => { const cats = [...new Set(E.SERVICIOS.map(s => s.cat))], l = E.SERVICIOS.filter(s => !st.cat || s.cat === st.cat);

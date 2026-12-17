@@ -203,21 +203,21 @@ window.EDEPA = (function () {
 
   // Lugares del croquis de EDEPA 9 (posición en el plano y GPS aproximado)
   const LUGARES = [
-    { id: 'd3', n: 'Edificio D3', x: 673, y: 644, w: 54, h: 31, lat: 9.855532, lng: -83.911351, salas: ['Auditorio D3','D3-02','D3-03','D3-04','D3-05','D3-06'] },
-    { id: 'expl', n: 'Explanada', x: 668, y: 672, w: 34, h: 12, lat: 9.855354, lng: -83.911384, salas: ['Explanada D3'], plaza: 1 },
-    { id: 'artes', n: 'Centro de las Artes', x: 638, y: 343, w: 50, h: 41, lat: 9.857449, lng: -83.911578, salas: ['Centro de las Artes'] },
-    { id: 'rest', n: 'Comedor institucional', x: 442, y: 662, w: 78, h: 51, lat: 9.855417, lng: -83.912844, salas: ['Comedor institucional'] },
-    { id: 'c1', n: 'Edificio C1', x: 396, y: 624, w: 54, h: 19, lat: 9.855659, lng: -83.913142, salas: ['C1-06','C1-07'] },
-    { id: 'b1', n: 'Edificio B1', x: 473, y: 585, w: 51, h: 17, lat: 9.855908, lng: -83.912644, salas: ['B1-10'] },
-    { id: 'b3', n: 'Edificio B3', x: 477, y: 523, w: 51, h: 20, lat: 9.856302, lng: -83.912618, salas: ['B3-04','Tierra Media (B3-10)'] },
-    { id: 'laimi', n: 'Laimi', x: 373, y: 660, w: 34, h: 17, lat: 9.85543, lng: -83.91329, salas: ['Laimi B'] },
-    { id: 'a4', n: 'A-4', x: 392, y: 557, w: 37, h: 56 },
-    { id: 'b2', n: 'B-2', x: 477, y: 553, w: 51, h: 17 },
-    { id: 'b4', n: 'B-4', x: 564, y: 573, w: 68, h: 23 },
-    { id: 'b6', n: 'B-6', x: 594, y: 484, w: 95, h: 34 },
-    { id: 'bib', n: 'Biblioteca', x: 481, y: 744, w: 68, h: 58, lat: 9.854895, lng: -83.912592 },
-    { id: 'd2', n: 'D-2', x: 595, y: 629, w: 51, h: 17 },
-    { id: 'd4', n: 'D-4', x: 734, y: 654, w: 44, h: 41 }
+    { id: 'd3', n: 'Edificio D3 (aulas centrales)', c: 'D3', x: 673, y: 644, w: 54, h: 31, lat: 9.855532, lng: -83.911351, salas: ['Auditorio D3','D3-02','D3-03','D3-04','D3-05','D3-06'] },
+    { id: 'expl', n: 'Explanada D3', c: 'Explanada', ap: 1, x: 668, y: 672, w: 34, h: 12, lat: 9.855354, lng: -83.911384, salas: ['Explanada D3'], plaza: 1 },
+    { id: 'artes', n: 'Centro de las Artes (E-8)', c: 'Artes (E-8)', x: 638, y: 343, w: 50, h: 41, lat: 9.857449, lng: -83.911578, salas: ['Centro de las Artes'] },
+    { id: 'rest', n: 'Restaurante / Comedor (C-10)', c: 'Comedor (C-10)', x: 442, y: 662, w: 78, h: 51, lat: 9.855417, lng: -83.912844, salas: ['Comedor institucional'] },
+    { id: 'c1', n: 'Edificio C1', c: 'C1', ap: 1, x: 396, y: 624, w: 54, h: 19, lat: 9.855659, lng: -83.913142, salas: ['C1-06','C1-07'] },
+    { id: 'b1', n: 'Edificio B1', c: 'B1', ap: 1, x: 473, y: 585, w: 51, h: 17, lat: 9.855908, lng: -83.912644, salas: ['B1-10'] },
+    { id: 'b3', n: 'Edificio B3', c: 'B3', ap: 1, x: 477, y: 523, w: 51, h: 20, lat: 9.856302, lng: -83.912618, salas: ['B3-04','Tierra Media (B3-10)'] },
+    { id: 'laimi', n: 'Laimi (C-9)', c: 'Laimi (C-9)', ap: 1, x: 373, y: 660, w: 34, h: 17, lat: 9.85543, lng: -83.91329, salas: ['Laimi B'] },
+    { id: 'a4', n: 'A-4 Esc. Matemática', c: 'A-4', x: 392, y: 557, w: 37, h: 56 },
+    { id: 'b2', n: 'B-2', c: 'B-2', x: 477, y: 553, w: 51, h: 17 },
+    { id: 'b4', n: 'B-4', c: 'B-4', x: 564, y: 573, w: 68, h: 23 },
+    { id: 'b6', n: 'B-6', c: 'B-6', x: 594, y: 484, w: 95, h: 34 },
+    { id: 'bib', n: 'Biblioteca (C-3)', c: 'Biblioteca', x: 481, y: 744, w: 68, h: 58, lat: 9.854895, lng: -83.912592 },
+    { id: 'd2', n: 'D-2 TEC Digital', c: 'D-2', x: 595, y: 629, w: 51, h: 17 },
+    { id: 'd4', n: 'D-4', c: 'D-4', x: 734, y: 654, w: 44, h: 41 }
   ];
 
   // Servicios: estructura de ejemplo. NINGUNO está verificado todavía.
