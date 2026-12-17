@@ -96,10 +96,12 @@ h2.t{font:800 28px/1.05 var(--fd);font-stretch:108%;margin-bottom:4px}
 .btn.acc{background:var(--acc);border-color:var(--acc);color:#fff}
 .btn.full{width:100%}
 .btn[disabled]{opacity:.45;cursor:not-allowed}
-.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}
-.chip{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--app);font-weight:600;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chip{flex:1 1 auto;justify-content:center;min-height:40px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--app);font-weight:600;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip[disabled]{opacity:.4;cursor:default}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--app);border-color:var(--ink)}
 .chip i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.chip small{font-size:12px;font-weight:700;opacity:.6}
 .dias{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:12px}
 .dias button{min-height:56px;border-radius:12px;border:1.5px solid var(--line);background:var(--app);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;font-weight:600;position:relative}
 .dias button b{font:800 20px/1 var(--fd)}
@@ -358,11 +360,12 @@ function tarjeta(s) {
   <span class="tit">${esc(s.tit)}</span><span class="cupo"><span class="bar"><i style="width:${Math.min(100, o / s.cupo * 100)}%"></i></span>${o}/${s.cupo} cupos</span></button>`;
 }
 V.programa = () => {
-  const ses = E.SES.filter(s => s.dia === st.dia && (!st.nivel || !s.cod || s.nivel === st.nivel || s.nivel === 'Todos'));
+  const delDia = E.SES.filter(s => s.dia === st.dia);
+  const ses = delDia.filter(s => (!st.nivel || !s.cod || s.nivel === st.nivel || s.nivel === 'Todos'));
   const bl = [...new Set(ses.map(s => s.ini + '-' + s.fin))];
   return `<h2 class="t">Cronograma</h2><p class="lead">Tocá una sesión para ver el detalle e inscribirte. Los cupos son ficticios.</p>
   <div class="dias">${E.DIAS.map(d => `<button data-act="dia" data-v="${d.id}" aria-pressed="${d.id === st.dia}" class="${d.id === AHORA.dia ? 'hoy' : ''}"><b>${d.d}</b>${d.c}</button>`).join('')}</div>
-  <div class="chips"><button class="chip" data-act="nivel" data-v="" aria-pressed="${!st.nivel}">Todos</button>${NIVELES.map(n => `<button class="chip n-${n}" data-act="nivel" data-v="${n}" aria-pressed="${st.nivel === n}"><i></i>${n}</button>`).join('')}</div>
+  <div class="chips"><button class="chip" data-act="nivel" data-v="" aria-pressed="${!st.nivel}">Todos</button>${NIVELES.map(n => { const k = delDia.filter(s => s.cod && s.nivel === n).length; return `<button class="chip n-${n}" data-act="nivel" data-v="${n}" aria-pressed="${st.nivel === n}"${k ? '' : ' disabled'}><i></i>${n} <small>${k}</small></button>`; }).join('')}</div>
   ${DIA[st.dia].nota ? `<p class="caja">${DIA[st.dia].n} ${DIA[st.dia].d}: ${DIA[st.dia].nota}</p>` : ''}
   ${bl.map(k => { const [i, f] = k.split('-'), l = ses.filter(s => s.ini === i && s.fin === f), x = l[0];
     return `<div class="blq ${enCurso(x) ? 'ahora' : termino(x) ? 'pasado' : ''}"><div class="h">${i}<small>a ${f}</small></div><div class="cards">${l.map(tarjeta).join('')}</div></div>`; }).join('')}`;
