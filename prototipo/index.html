@@ -33,6 +33,8 @@ h1,h2,h3,p{margin:0}
 #rev a{color:inherit;text-decoration:none;display:block;padding:8px 10px;border-radius:10px;font-weight:600;font-size:15px}
 #rev a small{display:block;font-weight:400;opacity:.8;font-size:13px;line-height:1.35}
 #rev a:hover,#rev a[aria-current]{background:color-mix(in srgb,var(--on) 16%,transparent)}
+#rev a.no{opacity:.62}
+.bloq{text-align:center;padding-top:30px}.bloq svg{color:var(--mut);margin-bottom:6px}.bloq p{margin:8px 0}
 #rev .nota{font-size:13px;line-height:1.45;opacity:.9;border-top:1px solid color-mix(in srgb,var(--on) 30%,transparent);padding-top:14px}
 .roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .roles button{min-height:44px;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--on) 45%,transparent);background:transparent;color:inherit;font-weight:600;cursor:pointer}
@@ -206,7 +208,7 @@ th{font-size:12px;color:var(--mut);border-top:0}
     <select id="ir" aria-label="Ir a la pantalla"></select>
   </div>
   <div class="full">
-    <h2>Ver la app como</h2>
+    <h2>Entrar con el código demo de</h2>
     <div class="roles" id="roles"></div>
   </div>
   <div class="full" id="mapa-rev"></div>
@@ -412,7 +414,7 @@ V.ahora = () => {
     <div class="kpi"><div><b>${ocupados(s)}</b><span>inscritos</span></div><div><b>${p}</b><span>presentes</span></div><div class="libre ${lib < 6 ? 'poco' : ''}"><b>${lib}</b><span>lugares libres</span></div></div>
     <div class="cupo"><span class="bar"><i style="width:${Math.min(100, p / s.cupo * 100)}%"></i></span>sala al ${Math.round(p / s.cupo * 100)} %</div>
     <div style="font-size:14px">Edecán: <b>${esc(s.edecan)}</b> · Modera: ${esc(s.modera)}</div>
-    <a class="btn" href="#asistencia" data-act="verasist" data-v="${s.id}">Tomar asistencia</a></div>`; }).join('') || '<p class="caja">No tenés salas en curso ahora.</p>'}
+    ${st.rol !== 'edecan' || s.edecan === yo().nombre ? `<a class="btn" href="#asistencia" data-act="verasist" data-v="${s.id}">Tomar asistencia</a>` : '<p style="font-size:13px;color:var(--mut)">La asistencia de esta sala la toma su edecán.</p>'}</div>`; }).join('') || '<p class="caja">No tenés salas en curso ahora.</p>'}
   ${sm ? `<h3 style="font:700 18px var(--fd);margin:16px 0 6px">Sigue a las ${sm}</h3>${sig.filter(s => s.ini === sm).map(s => `<div class="per"><div><b>${s.cod} · ${esc(s.sala)}</b><span>Edecán: ${esc(s.edecan)} · ${ocupados(s)}/${s.cupo} inscritos</span></div></div>`).join('')}` : ''}`;
 };
 
@@ -467,26 +469,37 @@ V.flujo = () => `<h2 class="t">Diagrama de flujo</h2><p class="lead">Los tres re
   ${FLUJOS.map(([t, p]) => `<div class="flujo"><h3>${t}</h3>${p.map(([a, b, k], i) => `${i ? '<div class="flecha"></div>' : ''}<div class="nodo ${k === 1 ? 'dec' : k === 2 ? 'fin' : ''}">${esc(a)}${b ? `<small>${esc(b)}</small>` : ''}</div>`).join('')}</div>`).join('')}`;
 
 /* ---------- Render ---------- */
+const EQ = ['edecan', 'organizador', 'admin'];
+const ACC = { alta: ['participante'], cambiar: ['participante'], baja: ['participante'], espera: ['participante'], verasist: EQ, seg: EQ, simscan: EQ, marcar: EQ, mias: ['edecan'], copiar: ['organizador', 'admin'], gen: ['admin'] };
+const puede = a => !ACC[a] || ACC[a].includes(st.rol);
+const quienes = l => l.map(k => ROLN[k]).join(', ');
 function permitido(r) { return r === 'ingreso' || (st.rol && RUTAS[r] && RUTAS[r].r.includes(st.rol)); }
 function render() {
   let r = ruta();
   if (!RUTAS[r]) r = 'ingreso';
   if (r !== 'ingreso' && !st.rol) r = 'ingreso';
-  if (!permitido(r)) r = TABS[st.rol][0];
-  $('#scr').innerHTML = V[r]();
+  const bloq = !permitido(r);
+  $('#scr').innerHTML = bloq ? bloqueo(r) : V[r]();
   $('#tabs').innerHTML = st.rol && r !== 'ingreso' ? TABS[st.rol].map(t => `<a href="#${t}" ${t === r ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICO[t]}"/></svg>${NAVN[t]}</a>`).join('') : '';
   $('#tabs').hidden = !st.rol || r === 'ingreso';
   $('#quien').innerHTML = st.rol ? `<strong>${esc(yo().nombre)}</strong>${ROLN[st.rol]} · <a href="#ingreso" data-act="salir" style="color:var(--pri)">Salir</a>` : '';
   $('#capa').innerHTML = st.abierta && S[st.abierta] ? hoja(S[st.abierta]) : '';
-  if (r === 'qr' && window.qrcode) { const y = yo(); const q = qrcode(0, 'M'); q.addData('EDEPA10-DEMO|' + y.pid + '|firma-ejemplo'); q.make(); $('#qrbox').innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); }
+  if (r === 'qr' && !bloq && window.qrcode) { const y = yo(); const q = qrcode(0, 'M'); q.addData('EDEPA10-DEMO|' + y.pid + '|firma-ejemplo'); q.make(); $('#qrbox').innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); }
   revisar(r);
   guardar();
+}
+function bloqueo(r) {
+  return `<div class="bloq"><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+  <h2 class="t">Sin acceso</h2><p class="lead"><b>${RUTAS[r].t}</b> es solo para: ${quienes(RUTAS[r].r)}.</p>
+  <p>Tu código es de <b>${ROLN[st.rol]}</b>. El rol va ligado al código que entrega la organización; no se puede cambiar desde la app.</p>
+  <a class="btn pri full" href="#${TABS[st.rol][0]}">Volver a ${NAVN[TABS[st.rol][0]]}</a>
+  <p style="font-size:13px;color:var(--mut);margin-top:10px">En la versión con Firebase este bloqueo también está en las reglas de la base de datos: aunque alguien fuerce la pantalla, el servidor rechaza la lectura o escritura.</p></div>`;
 }
 function revisar(r) {
   $('#roles').innerHTML = Object.entries(ROLN).map(([k, v]) => `<button data-act="rol" data-v="${k}" aria-pressed="${st.rol === k}">${v}</button>`).join('');
   const grupos = [['Entrada', ['ingreso']], ['Participantes', ['programa', 'agenda', 'qr', 'mapa', 'cerca']], ['Equipo', ['ahora', 'asistencia', 'datos', 'codigos']], ['Documentación', ['flujo']]];
-  $('#mapa-rev').innerHTML = grupos.map(([g, l]) => `<h2 style="margin-top:10px">${g}</h2>${l.map(k => `<a href="#${k}" ${k === r ? 'aria-current="page"' : ''}>${RUTAS[k].t}<small>${RUTAS[k].nota}</small></a>`).join('')}`).join('');
-  $('#ir').innerHTML = grupos.flatMap(([g, l]) => l).map(k => `<option value="${k}" ${k === r ? 'selected' : ''}>${RUTAS[k].t}</option>`).join('');
+  $('#mapa-rev').innerHTML = grupos.map(([g, l]) => `<h2 style="margin-top:10px">${g}</h2>${l.map(k => { const ok = !st.rol || k === 'ingreso' || permitido(k); return `<a href="#${k}" class="${ok ? '' : 'no'}" ${k === r ? 'aria-current="page"' : ''}>${ok ? '' : '🔒 '}${RUTAS[k].t}<small>${ok ? RUTAS[k].nota : 'Solo ' + quienes(RUTAS[k].r) + '. Con este código se ve bloqueada.'}</small></a>`; }).join('')}`).join('');
+  $('#ir').innerHTML = grupos.flatMap(([g, l]) => l).map(k => `<option value="${k}" ${k === r ? 'selected' : ''}>${!st.rol || k === 'ingreso' || permitido(k) ? '' : '🔒 '}${RUTAS[k].t}</option>`).join('');
 }
 function entrar(cod) {
   const c = [...E.CODIGOS, ...st.extra].find(x => x.c === cod.trim().toUpperCase());
@@ -494,7 +507,7 @@ function entrar(cod) {
   st.rol = c.rol; location.hash = TABS[c.rol][0]; render();
 }
 function rolPara(k) { const r = RUTAS[k]; if (!r || !r.r.length) return null; return st.rol && r.r.includes(st.rol) ? st.rol : r.r[0]; }
-function irA(k) { const r = rolPara(k); if (k === 'ingreso') st.rol = null; else if (r) st.rol = r; st.abierta = ''; if (location.hash.slice(1) === k) render(); else location.hash = k; }
+function irA(k) { if (k === 'ingreso') st.rol = null; st.abierta = ''; if (location.hash.slice(1) === k) render(); else location.hash = k; }
 
 /* ---------- Eventos ---------- */
 document.addEventListener('click', e => {
@@ -503,9 +516,10 @@ document.addEventListener('click', e => {
   if (nav && !a) { e.preventDefault(); irA(nav.getAttribute('href').slice(1)); return; }
   if (!a) return;
   const v = a.dataset.v, s = S[v];
+  if (!puede(a.dataset.act)) { e.preventDefault(); toast('Sin permiso', 'Esta acción es solo para: ' + quienes(ACC[a.dataset.act]) + '.'); return; }
   switch (a.dataset.act) {
     case 'usar': $('#codigo').value = v; entrar(v); break;
-    case 'rol': st.rol = v; st.abierta = ''; location.hash = TABS[v][0]; render(); break;
+    case 'rol': st.abierta = ''; entrar(E.CODIGOS.find(c => c.rol === v).c); break;
     case 'salir': e.preventDefault(); irA('ingreso'); break;
     case 'dia': st.dia = v; render(); break;
     case 'nivel': st.nivel = v; render(); break;
@@ -542,19 +556,20 @@ document.addEventListener('keydown', e => {
 document.addEventListener('submit', e => {
   e.preventDefault();
   if (e.target.id === 'f-in') entrar($('#codigo').value);
-  if (e.target.id === 'f-virt') { const s = S[e.target.dataset.v], ok = $('#cvirt').value === codigoVirtual(s.id, Date.now());
+  if (e.target.id === 'f-virt' && st.rol === 'participante') { const s = S[e.target.dataset.v], ok = $('#cvirt').value === codigoVirtual(s.id, Date.now());
     toast(ok ? 'Asistencia virtual registrada' : 'Código incorrecto o vencido', ok ? s.cod : 'Pedí el código que se muestra ahora en la transmisión.'); }
 });
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'avon') { st.av.on = t.checked; render(); }
   if (t.id === 'avmin') { st.av.min = +t.value; render(); }
+  if (['selses', 'off'].includes(t.id) && !EQ.includes(st.rol)) return;
   if (t.id === 'selses') { st.ses = t.value; render(); }
   if (t.id === 'off') { st.off = t.checked; if (!st.off && st.cola.length) { const n = st.cola.length; st.cola = []; toast('Conexión de vuelta', n + ' marcas enviadas.'); } render(); }
   if (t.id === 'ir') irA(t.value);
 });
 document.addEventListener('input', e => { if (e.target.id === 'q') { st.q = e.target.value; const pos = e.target.selectionStart; render(); const q = $('#q'); q.focus(); q.setSelectionRange(pos, pos); } });
-window.addEventListener('hashchange', () => { const k = ruta(), r = rolPara(k); if (k !== 'ingreso' && r && r !== st.rol && !permitido(k)) st.rol = r; render(); $('#scr').scrollTop = 0; });
+window.addEventListener('hashchange', () => { st.abierta = ''; render(); $('#scr').scrollTop = 0; });
 setInterval(() => {
   const cv = $('#cv'); if (!cv) return;
   const s = S[st.ses], t = Date.now(), r = 30 - Math.floor(t / 1000) % 30;
