@@ -264,6 +264,7 @@ th{font-size:12px;color:var(--mut);border-top:0}
   </div>
   <div class="full" id="mapa-rev"></div>
   <button class="repetir full" data-act="intro">▶ Repetir la animación de entrada</button>
+  <button class="repetir full" data-act="simsigue">▶ Simular aviso «¿Seguís en la sala?»</button>
   <p class="nota full">Todo lo que ves es ficticio: personas, cupos, asistencia y la hora (miércoles 9 de diciembre, 10:12, de la semana de EDEPA 9). En este visor la cámara, el GPS, las notificaciones y las descargas están bloqueados, por eso se simulan con botones.</p>
 </aside>
 <main id="stage">
@@ -331,7 +332,8 @@ function sembrar() {
   const p = {};
   E.SES.filter(s => s.cod && empezo(s)).forEach(s => {
     const l = inscritos(s), k = Math.round(l.length * (s.dia === AHORA.dia && min(s.fin) > AHORA.m ? .55 : .8));
-    p[s.id] = Object.fromEntries(l.slice(0, k).map((x, i) => [x.id, { m: i % 5 ? 'qr' : 'lista', h: hm(min(s.ini) + (i % 9)) }]));
+    const ant = anteriorEnSala(s);
+    p[s.id] = Object.fromEntries(l.slice(0, k).map((x, i) => [x.id, ant && i % 3 === 0 ? { m: 'continuidad', h: hm(min(s.ini) + 3) } : { m: i % 5 ? 'qr' : 'lista', h: hm(min(s.ini) + (i % 9)) }]));
   });
   return p;
 }
@@ -340,7 +342,7 @@ function termino(s) { const o = E.DIAS.findIndex(d => d.id === s.dia), a = E.DIA
 function enCurso(s) { return empezo(s) && !termino(s); }
 function inscritos(s) { const n = Math.min(s.ins, 40), k = (s.cod.charCodeAt(1) * 7 + +s.cod.slice(1)) % E.PART.length; return Array.from({ length: n }, (_, i) => E.PART[(k + i) % E.PART.length]); }
 
-const BASE = { rol: null, nombre: '', ins: ['C03', 'P38', 'T12'], espera: [], dia: 'mie', nivel: '', seg: 'escanear', ses: '', off: false, cola: [], pres: null, av: { on: true, min: 15 }, q: '', lugar: 'd3', cat: '', mias: true, extra: [], abq: {} };
+const BASE = { rol: null, nombre: '', ins: ['C03', 'P38', 'T12'], espera: [], dia: 'mie', nivel: '', seg: 'escanear', ses: '', off: false, cola: [], pres: null, av: { on: true, min: 15 }, q: '', lugar: 'd3', cat: '', mias: true, extra: [], abq: {}, pq: '', pid: '', sigue: null };
 let st;
 try { st = Object.assign({}, BASE, JSON.parse(localStorage.getItem('edepa10-proto') || '{}')); } catch (e) { st = Object.assign({}, BASE); }
 if (!st.pres) st.pres = sembrar();
@@ -353,6 +355,11 @@ const lleno = s => ocupados(s) >= s.cupo && !mio(s.id);
 const choques = s => st.ins.map(i => S[i]).filter(o => o && o.id !== s.id && o.dia === s.dia && min(o.ini) < min(s.fin) && min(s.ini) < min(o.fin));
 const presentes = s => Object.keys(st.pres[s.id] || {}).length + (s.ins > 40 ? Math.round((s.ins - 40) * (termino(s) ? .8 : .55)) * (empezo(s) ? 1 : 0) : 0);
 const yo = () => E.CODIGOS.find(c => c.rol === st.rol) || {};
+// Sesión que sigue en la MISMA sala con 10 min o menos de diferencia, y la anterior
+function siguienteEnSala(s) { return E.SES.find(x => x.cod && x.dia === s.dia && x.sala === s.sala && min(x.ini) >= min(s.fin) && min(x.ini) - min(s.fin) <= 10); }
+function anteriorEnSala(s) { return E.SES.find(x => x.cod && x.dia === s.dia && x.sala === s.sala && min(s.ini) >= min(x.fin) && min(s.ini) - min(x.fin) <= 10); }
+function codigoSala(s) { let x = 7; for (const c of s.id + s.sala) x = (x * 33 + c.charCodeAt(0)) % 9973; return String(1000 + x % 9000); }
+const nombreDe = pid => (E.CODIGOS.find(c => c.pid === pid) || E.PART.find(p => p.id === pid) || {}).nombre || '';
 const ruta = () => (location.hash.slice(1) || (st.rol ? TABS[st.rol][0] : 'ingreso'));
 
 function toast(t, sub) {
@@ -409,6 +416,27 @@ V.programa = () => {
     return `<div class="blq ${enCurso(x) ? 'ahora' : termino(x) ? 'pasado' : ''}"><div class="h">${i}<small>a ${f}</small></div><div class="cards">${cab}${abierto ? l.map(tarjeta).join('') : ''}</div></div>`; }).join('')}`;
 };
 
+function hojaSigue(a, b) {
+  const ch = choques(b), ins = mio(b.id);
+  return `<div class="velo"><div class="hoja n-${b.nivel}" role="dialog" aria-modal="true" aria-labelledby="h-s">
+  <div class="asa"></div><small style="color:var(--mut)">Aviso · ${DIA[b.dia].c} ${hm(min(b.ini) + 3)} (simulado)</small>
+  <h3 id="h-s">¿Seguís en ${esc(b.sala)}?</h3>
+  <p style="margin:0">${a.cod} terminó y a las ${b.ini} empezó <b>${b.cod}</b> en la misma sala:</p>
+  <p class="caja" style="margin:0"><b>${esc(b.tit)}</b><br><span style="font-size:13px;color:var(--mut)">${ins ? 'Ya estás inscrito.' : lleno(b) ? 'No quedan cupos.' : 'Quedan ' + (b.cupo - ocupados(b)) + ' cupos.'}${ch.length ? ' Si te quedás, dejás ' + ch.map(c => c.cod).join(', ') + '.' : ''}</span></p>
+  ${!ins && lleno(b) ? `<button class="btn full" data-act="sigue-no">Entendido</button>` : `<form id="f-sigue" style="display:grid;gap:8px">
+  <label for="csala" style="font-size:14px;font-weight:600">Código de sala <span style="font-weight:400;color:var(--mut)">(está en la pantalla o lo dice quien modera)</span></label>
+  <input class="in" id="csala" inputmode="numeric" maxlength="4" placeholder="4 dígitos" autocomplete="off">
+  <button class="btn pri full">Sí, sigo aquí</button></form>
+  <button class="btn full" data-act="sigue-no">No, me fui</button>
+  <p style="font-size:12px;color:var(--mut);margin:0">Demo: el código de esta sala es ${codigoSala(b)}.</p>`}</div></div>`;
+}
+function simularSigue() {
+  const hoy = st.ins.map(i => S[i]).filter(x => x && x.dia === AHORA.dia && siguienteEnSala(x));
+  let a = hoy.find(x => !termino(x)) || hoy[0];
+  if (!a) { a = S[E.SES.find(x => x.cod === 'P48').id]; const ch = choques(a).map(c => c.id); st.ins = st.ins.filter(i => !ch.includes(i)).concat(a.id); }
+  const pid = yo().pid; (st.pres[a.id] || (st.pres[a.id] = {}))[pid] = st.pres[a.id]?.[pid] || { m: 'qr', h: a.ini };
+  st.abierta = ''; st.sigue = { a: a.id, b: siguienteEnSala(a).id }; render();
+}
 function hoja(s) {
   const staff = st.rol !== 'participante', ch = choques(s), o = ocupados(s), lugar = E.LUGARES.find(l => (l.salas || []).includes(s.sala));
   let acc = '';
@@ -500,7 +528,7 @@ V.asistencia = () => {
   if (st.seg === 'escanear') cuerpo = `<div class="visor"><span style="position:relative;z-index:1;text-align:center;padding:0 24px">Apuntá al QR del participante</span></div>
     <button class="btn pri full" data-act="simscan">Simular lectura de un QR</button>
     <p style="font-size:13px;color:var(--mut);margin:8px 0 12px">En este visor la cámara está bloqueada. En la app real se abre la cámara trasera.</p>
-    ${Object.entries(pres).slice(-4).reverse().map(([pid, r]) => `<div class="per"><div><b>${esc((E.PART.find(p => p.id === pid) || {}).nombre)}</b><span>${pid} · ${r.m === 'qr' ? 'QR' : r.m === 'lista' ? 'lista' : 'virtual'} · ${r.h}</span></div></div>`).join('')}`;
+    ${Object.entries(pres).slice(-4).reverse().map(([pid, r]) => `<div class="per"><div><b>${esc((E.PART.find(p => p.id === pid) || {}).nombre)}</b><span>${pid} · ${r.m === 'qr' ? 'QR' : r.m === 'lista' ? 'lista' : r.m === 'continuidad' ? 'siguió en la sala' : 'virtual'} · ${r.h}</span></div></div>`).join('')}`;
   else if (st.seg === 'lista') cuerpo = `<label class="sw caja" for="off"><span><b>Modo sin internet</b> (simulado)<br><span style="font-size:13px;color:var(--mut)">${st.cola.length ? st.cola.length + ' marcas en cola; se envían al volver la conexión.' : 'Las marcas se guardan en el teléfono y se envían al volver.'}</span></span><input type="checkbox" id="off" ${st.off ? 'checked' : ''}></label>
     <input class="in" id="q" type="search" placeholder="Buscar por nombre o número" value="${esc(st.q)}" style="margin-bottom:6px">
     <p style="font-size:13px;color:var(--mut)">${s.ins > 40 ? 'Mostrando 40 de ' + s.ins + ' inscritos.' : s.ins + ' inscritos.'} Nombres ficticios.</p>
@@ -511,6 +539,8 @@ V.asistencia = () => {
   return `<h2 class="t">Asistencia</h2>
   <select class="in" id="selses" aria-label="Sesión" style="margin-bottom:10px">${ops.map(o => `<option value="${o.id}" ${o.id === s.id ? 'selected' : ''}>${o.cod} · ${o.ini} · ${esc(o.sala)}${enCurso(o) ? ' · ahora' : ''}</option>`).join('')}</select>
   <div class="kpi caja"><div><b>${ocupados(s)}</b><span>inscritos</span></div><div><b>${presentes(s)}</b><span>presentes</span></div><div class="libre"><b>${s.cupo - presentes(s)}</b><span>libres</span></div></div>
+  ${(a => a ? `<div class="caja ok"><b>Siguen desde ${a.cod}: ${(k => k + (k === 1 ? ' persona confirmó' : ' personas confirmaron'))(Object.values(pres).filter(r => r.m === 'continuidad').length)} en su teléfono</b><br><span style="font-size:13px">No hace falta entrar: a quienes se quedan en ${esc(s.sala)} les llega «¿Seguís en la sala?» y confirman con el código de sala. Registrá en la puerta solo a quien llega.</span>
+    <div style="margin-top:8px;font-size:14px">Código de sala para la pantalla o para que lo diga quien modera: <b style="font:800 20px var(--fd);letter-spacing:.08em">${codigoSala(s)}</b></div></div>` : '')(anteriorEnSala(s))}
   <div class="seg" role="group" aria-label="Forma de registrar">${[['escanear', 'Escanear'], ['lista', 'Lista'], ['virtual', 'Virtual']].map(([k, n]) => `<button data-act="seg" data-v="${k}" aria-pressed="${st.seg === k}">${n}</button>`).join('')}</div>${cuerpo}`;
 };
 
@@ -519,11 +549,34 @@ function csv(dia) {
   E.SES.filter(s => s.cod && (!dia || s.dia === dia)).forEach(s => Object.entries(st.pres[s.id] || {}).forEach(([pid, r]) => f.push([s.cod, DIA[s.dia].f, s.ini, s.sala, pid, (E.PART.find(p => p.id === pid) || {}).nombre, r.m, r.h])));
   return f.map(r => r.map(v => /[",\n]/.test(v) ? '"' + String(v).replace(/"/g, '""') + '"' : v).join(',')).join('\n');
 }
+function filasPersona(pid) {
+  const demo = pid === E.CODIGOS.find(c => c.rol === 'participante').pid; // la persona del demo usa su agenda real
+  const l = E.SES.filter(s => s.cod && (st.pres[s.id]?.[pid] || (demo ? mio(s.id) : inscritos(s).some(x => x.id === pid))))
+    .sort((x, y) => E.DIAS.findIndex(d => d.id === x.dia) - E.DIAS.findIndex(d => d.id === y.dia) || min(x.ini) - min(y.ini));
+  return l.map(s => { const r = st.pres[s.id]?.[pid]; return [s.cod, DIA[s.dia].f, s.ini, s.fin, s.sala, r ? 'presente' : termino(s) ? 'ausente' : 'pendiente', r ? r.m : '', r ? r.h : '']; });
+}
+function csvPersona(pid) {
+  const f = [['participante', 'nombre', 'sesion', 'dia', 'inicio', 'fin', 'sala', 'estado', 'metodo', 'hora']].concat(filasPersona(pid).map(r => [pid, nombreDe(pid), ...r]));
+  return f.map(r => r.map(v => /[",\n]/.test(v) ? '"' + String(v).replace(/"/g, '""') + '"' : v).join(',')).join('\n');
+}
+function bloquePersona() {
+  const gente = E.PART.map(p => ({ id: p.id, nombre: nombreDe(p.id) })), q = st.pq.trim().toLowerCase();
+  if (st.pid) { const f = filasPersona(st.pid), pr = f.filter(r => r[5] === 'presente').length, cerr = f.filter(r => r[5] !== 'pendiente').length, t = csvPersona(st.pid);
+    return `<div class="caja"><div class="per" style="border:0;padding:0"><div><b>${esc(nombreDe(st.pid))}</b><span>${st.pid} · asistió a ${pr} de ${cerr} ${cerr === 1 ? 'sesión ya terminada' : 'sesiones ya terminadas'}${f.length > cerr ? ' · ' + (f.length - cerr) + (f.length - cerr === 1 ? ' pendiente' : ' pendientes') : ''}</span></div><button class="btn" data-act="otrop" style="min-height:36px">Cambiar</button></div></div>
+    <pre class="csv">${esc(t.split('\n').slice(0, 7).join('\n'))}${f.length > 6 ? '\n…' : ''}</pre>
+    <div class="fila"><button class="btn pri" data-act="copiarp">Copiar CSV de ${esc(nombreDe(st.pid).split(' ')[0])}</button><button class="btn" disabled title="Bloqueado en este visor">Descargar .csv</button></div>`; }
+  const m = q ? gente.filter(p => p.nombre.toLowerCase().includes(q) || p.id.toLowerCase().includes(q)).slice(0, 6) : [];
+  return `<input class="in" id="pq" type="search" placeholder="Nombre o número (ej. P-1042)" value="${esc(st.pq)}" autocomplete="off">
+  ${m.map(p => `<div class="per"><div><b>${esc(p.nombre)}</b><span>${p.id}</span></div><button class="mark" data-act="elegirp" data-v="${p.id}">Elegir</button></div>`).join('')}${q && !m.length ? '<p class="caja" style="margin-top:8px">Nadie con ese nombre o número.</p>' : ''}`;
+}
 V.datos = () => { const t = csv(st.dia), n = t.split('\n').length - 1; return `<h2 class="t">Exportar asistencia</h2><p class="lead">Archivo CSV que abre en Excel o Google Sheets.</p>
   <div class="dias">${E.DIAS.map(d => `<button data-act="dia" data-v="${d.id}" aria-pressed="${d.id === st.dia}"><b>${d.d}</b>${d.c}</button>`).join('')}</div>
   <p class="caja"><b>${n} registros</b> el ${DIA[st.dia].n.toLowerCase()} ${DIA[st.dia].d}. Columnas: sesión, día, inicio, sala, participante, nombre, método y hora.</p>
   <pre class="csv" id="csv">${esc(t.split('\n').slice(0, 9).join('\n'))}${n > 8 ? '\n…' : ''}</pre>
   <div class="fila"><button class="btn pri" data-act="copiar">Copiar CSV</button><button class="btn" disabled title="Bloqueado en este visor">Descargar .csv</button></div>
+  <h3 style="font:700 18px var(--fd);margin:22px 0 4px">De un solo participante</h3>
+  <p style="font-size:14px;color:var(--mut);margin:0 0 10px">Toda su semana en un archivo: a qué fue, a qué faltó y cómo se registró. Sirve para constancias o reclamos.</p>
+  ${bloquePersona()}
   <p style="font-size:13px;color:var(--mut);margin-top:8px">En este visor las descargas están bloqueadas; en la app real el botón descarga el archivo.</p>`; };
 
 V.codigos = () => `<h2 class="t">Códigos y roles</h2><p class="lead">Cada código da un rol. Sin cédula ni contraseña.</p>
@@ -544,7 +597,7 @@ V.flujo = () => `<h2 class="t">Diagrama de flujo</h2><p class="lead">Los tres re
 
 /* ---------- Render ---------- */
 const EQ = ['edecan', 'organizador', 'admin'];
-const ACC = { verasist: EQ, seg: EQ, simscan: EQ, marcar: EQ, mias: ['edecan'], copiar: ['organizador', 'admin'], gen: ['admin'] };
+const ACC = { verasist: EQ, seg: EQ, simscan: EQ, marcar: EQ, mias: ['edecan'], copiar: ['organizador', 'admin'], copiarp: ['organizador', 'admin'], elegirp: ['organizador', 'admin'], otrop: ['organizador', 'admin'], gen: ['admin'] };
 const puede = a => !ACC[a] || ACC[a].includes(st.rol);
 function permitido(r) { return r === 'ingreso' || (!!st.rol && (MENU[st.rol].includes(r) || r === 'flujo' || (r === 'mas' && TABS[st.rol].includes('mas')))); }
 function render() {
@@ -556,7 +609,7 @@ function render() {
   $('#tabs').innerHTML = st.rol && r !== 'ingreso' ? TABS[st.rol].map(t => `<a href="#${t}" ${t === r || (t === 'mas' && !TABS[st.rol].includes(r) && r !== 'flujo') ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICO[t]}"/></svg>${NAVN[t]}</a>`).join('') : '';
   $('#tabs').hidden = !st.rol || r === 'ingreso';
   $('#quien').innerHTML = st.rol ? `<strong>${esc(yo().nombre)}</strong>${ROLN[st.rol]} · <a href="#ingreso" data-act="salir" style="color:var(--pri)">Salir</a>` : '';
-  $('#capa').innerHTML = st.abierta && S[st.abierta] ? hoja(S[st.abierta]) : '';
+  $('#capa').innerHTML = st.abierta && S[st.abierta] ? hoja(S[st.abierta]) : st.sigue && S[st.sigue.b] ? hojaSigue(S[st.sigue.a], S[st.sigue.b]) : '';
   if (r === 'qr' && window.qrcode) { const y = yo(); const q = qrcode(0, 'M'); q.addData('EDEPA10-DEMO|' + y.pid + '|firma-ejemplo'); q.make(); $('#qrbox').innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); }
   revisar(r);
   guardar();
@@ -606,6 +659,11 @@ document.addEventListener('click', e => {
   if (!puede(a.dataset.act)) { e.preventDefault(); return; } // acción ajena al rol: se ignora sin mostrar nada
   switch (a.dataset.act) {
     case 'intro': animIntro(); break;
+    case 'simsigue': if (!st.rol) { toast('Primero entrá con un código'); break; } simularSigue(); break;
+    case 'sigue-no': { const b = S[st.sigue.b]; st.sigue = null; render(); toast('Entendido', 'Si vas a otra sala, el edecán te registra en la puerta.' + (mio(b.id) ? ' Tu inscripción en ' + b.cod + ' sigue; cancelala en Mi agenda si no vas.' : '')); break; }
+    case 'elegirp': st.pid = v; st.pq = ''; render(); break;
+    case 'otrop': st.pid = ''; render(); setTimeout(() => $('#pq')?.focus()); break;
+    case 'copiarp': navigator.clipboard?.writeText(csvPersona(st.pid)).then(() => toast('CSV de ' + nombreDe(st.pid) + ' copiado'), () => toast('No se pudo copiar', 'Seleccioná el texto a mano.')); break;
     case 'usar': $('#codigo').value = v; entrar(v); break;
     case 'rol': st.abierta = ''; entrar(E.CODIGOS.find(c => c.rol === v).c); break;
     case 'salir': e.preventDefault(); irA('ingreso'); break;
@@ -645,6 +703,11 @@ document.addEventListener('keydown', e => {
 document.addEventListener('submit', e => {
   e.preventDefault();
   if (e.target.id === 'f-in') entrar($('#codigo').value);
+  if (e.target.id === 'f-sigue' && st.sigue) { const b = S[st.sigue.b];
+    if ($('#csala').value.trim() !== codigoSala(b)) { toast('Código de sala incorrecto', 'Fijate en la pantalla o preguntale a quien modera.'); return; }
+    if (!mio(b.id)) { const ch = choques(b).map(c => c.id); st.ins = st.ins.filter(i => !ch.includes(i)).concat(b.id); }
+    (st.pres[b.id] || (st.pres[b.id] = {}))[yo().pid] = { m: 'continuidad', h: hm(min(b.ini) + 3) };
+    st.sigue = null; render(); toast('Listo: presente en ' + b.cod, 'Quedó registrado sin que el edecán entre a la sala.'); }
   if (e.target.id === 'f-virt') { const s = S[e.target.dataset.v], ok = $('#cvirt').value === codigoVirtual(s.id, Date.now());
     toast(ok ? 'Asistencia virtual registrada' : 'Código incorrecto o vencido', ok ? s.cod : 'Pedí el código que se muestra ahora en la transmisión.'); }
 });
@@ -657,7 +720,8 @@ document.addEventListener('change', e => {
   if (t.id === 'off') { st.off = t.checked; if (!st.off && st.cola.length) { const n = st.cola.length; st.cola = []; toast('Conexión de vuelta', n + ' marcas enviadas.'); } render(); }
   if (t.id === 'ir') irA(t.value);
 });
-document.addEventListener('input', e => { if (e.target.id === 'q') { st.q = e.target.value; const pos = e.target.selectionStart; render(); const q = $('#q'); q.focus(); q.setSelectionRange(pos, pos); } });
+document.addEventListener('input', e => { if (e.target.id === 'pq') { st.pq = e.target.value; const pos = e.target.selectionStart; render(); const q = $('#pq'); q.focus(); q.setSelectionRange(pos, pos); return; }
+  if (e.target.id === 'q') { st.q = e.target.value; const pos = e.target.selectionStart; render(); const q = $('#q'); q.focus(); q.setSelectionRange(pos, pos); } });
 window.addEventListener('hashchange', () => { st.abierta = ''; render(); $('#scr').scrollTop = 0; });
 setInterval(() => {
   const cv = $('#cv'); if (!cv) return;
