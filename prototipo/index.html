@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EDEPA 10 prototipo</title>
+<meta name="claude:search" content="Prototipo navegable de una app de congreso educativo, propuesta para EDEPA 10. Muestra el ingreso con código personal, el cronograma semanal con inscripción a ponencias con cupo y control de choques, la agenda personal, el QR, el mapa del campus y, para el equipo, la toma de asistencia, el panel en vivo y la exportación. Se ve como una app de teléfono con un panel lateral de revisión; todos los datos son ficticios.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9edf5,#070d1a);--app:light-dark(#ffffff,#0c1426);--ink:light-dark(#0f1a33,#e8eef8);--mut:light-dark(#55627a,#9aa8c2);
+--line:light-dark(#d8deea,#22304d);--soft:light-dark(#eef2fb,#131f3a);--pri:light-dark(#1243a8,#7aa2ff);--on:light-dark(#ffffff,#07112a);
+--acc:light-dark(#d4155f,#ff5c93);--accs:light-dark(#fde8f0,#2b1223);--ok:light-dark(#137a45,#4fd18b);--oks:light-dark(#e3f5ea,#0f2a1c);
+--warn:light-dark(#8a5a00,#f2c14e);--warns:light-dark(#fff3d6,#2c2208);
+--Primaria:light-dark(#9a6400,#f2b632);--Secundaria:light-dark(#0b7d6e,#3fd0bc);--Universidad:light-dark(#5546c8,#a79bff);--Aplicaciones:light-dark(#b8481a,#ff9a5c);--Todos:light-dark(#3d4c68,#b4c2da);
+--fd:"Archivo",system-ui,sans-serif;--ft:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--ft);overflow:hidden;display:grid;grid-template-columns:340px minmax(0,1fr)}
+button,input,select{font:inherit;color:inherit}
+h1,h2,h3,p{margin:0}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Panel de revisión */
+#rev{overflow-y:auto;background:var(--pri);color:var(--on);padding:22px 20px 28px;display:flex;flex-direction:column;gap:18px}
+#rev h1{font:800 30px/1.05 var(--fd);font-stretch:112%}
+#rev .sub{opacity:.85;font-size:14px;margin-top:6px}
+#rev h2{font:700 15px/1.2 var(--ft);margin-bottom:8px}
+#rev a{color:inherit;text-decoration:none;display:block;padding:8px 10px;border-radius:10px;font-weight:600;font-size:15px}
+#rev a small{display:block;font-weight:400;opacity:.8;font-size:13px;line-height:1.35}
+#rev a:hover,#rev a[aria-current]{background:color-mix(in srgb,var(--on) 16%,transparent)}
+#rev .nota{font-size:13px;line-height:1.45;opacity:.9;border-top:1px solid color-mix(in srgb,var(--on) 30%,transparent);padding-top:14px}
+.roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.roles button{min-height:44px;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--on) 45%,transparent);background:transparent;color:inherit;font-weight:600;cursor:pointer}
+.roles button[aria-pressed=true]{background:var(--on);color:var(--pri)}
+#rev .compacto{display:none}
+#rev select{width:100%;min-height:44px;border-radius:10px;border:0;padding:0 10px;font-size:16px;background:var(--on);color:var(--pri);font-weight:600}
+
+#stage{display:grid;place-items:center;padding:16px;overflow:hidden}
+.phone{width:min(420px,100%);height:min(880px,100%);background:var(--app);border-radius:34px;border:10px solid light-dark(#0f1a33,#26324d);box-shadow:0 30px 60px -20px rgba(10,20,50,.45);overflow:hidden;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;position:relative}
+@media (max-width:959px){
+ body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+ #rev{padding:10px 14px;gap:8px;flex-direction:row;flex-wrap:wrap;align-items:center}
+ #rev .full{display:none}#rev .compacto{display:flex;gap:8px;flex:1 1 260px}
+ #rev h1{font-size:20px}#rev .sub{display:none}
+ #stage{padding:0}.phone{width:100%;height:100%;border:0;border-radius:0;box-shadow:none}
+}
+
+/* App */
+.top{display:flex;align-items:center;gap:10px;padding:12px 16px 8px}
+.top b{font:800 20px/1 var(--fd);font-stretch:112%;letter-spacing:-.01em}
+.top .quien{margin-left:auto;text-align:right;font-size:13px;line-height:1.2;color:var(--mut)}
+.top .quien strong{display:block;color:var(--ink);font-weight:600}
+.cinta{background:var(--accs);color:var(--acc);font-size:13px;font-weight:600;padding:6px 16px;display:flex;gap:4px 12px;flex-wrap:wrap}
+.cinta span{color:var(--ink);font-weight:500}
+.scr{overflow-y:auto;overflow-x:hidden;padding:14px 16px 24px}
+nav.tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border-top:1px solid var(--line);background:var(--app);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px 10px;min-height:56px;font-size:12px;font-weight:600;color:var(--mut);text-decoration:none}
+nav.tabs a[aria-current]{color:var(--pri)}
+nav.tabs svg{width:24px;height:24px}
+h2.t{font:800 28px/1.05 var(--fd);font-stretch:108%;margin-bottom:4px}
+.lead{color:var(--mut);font-size:15px;margin-bottom:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid var(--pri);background:transparent;color:var(--pri);font-weight:700;cursor:pointer;text-decoration:none}
+.btn.pri{background:var(--pri);color:var(--on)}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.full{width:100%}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}
+.chip{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--app);font-weight:600;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--app);border-color:var(--ink)}
+.chip i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.dias{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.dias button{min-height:56px;border-radius:12px;border:1.5px solid var(--line);background:var(--app);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;font-weight:600;position:relative}
+.dias button b{font:800 20px/1 var(--fd)}
+.dias button[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:var(--on)}
+.dias button.hoy::after{content:"";position:absolute;top:6px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--acc)}
+.blq{display:grid;grid-template-columns:54px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.blq .h{font:800 16px/1.1 var(--fd)}
+.blq .h small{display:block;font:500 12px/1.3 var(--ft);color:var(--mut)}
+.blq.ahora .h{color:var(--acc)}
+.blq.ahora .h::after{content:"Ahora";display:inline-block;margin-top:4px;font:700 11px/1 var(--ft);background:var(--acc);color:#fff;padding:3px 6px;border-radius:6px}
+.blq.pasado{opacity:.55}
+.cards{display:grid;gap:8px}
+.ses{--c:var(--Todos);display:grid;gap:4px;text-align:left;width:100%;padding:10px 12px;border-radius:12px;border:1.5px solid color-mix(in srgb,var(--c) 40%,var(--line));background:color-mix(in srgb,var(--c) 7%,var(--app));cursor:pointer}
+.ses .r1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cod{font:800 14px/1 var(--fd);background:var(--c);color:var(--app);padding:4px 7px;border-radius:6px}
+.sala{font-size:13px;color:var(--mut);font-weight:600}
+.est{margin-left:auto;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px}
+.est.ins{background:var(--oks);color:var(--ok)}.est.lleno{background:var(--soft);color:var(--mut)}.est.choque{background:var(--warns);color:var(--warn)}
+.ses .tit{font-weight:600;font-size:15px;line-height:1.3}
+.cupo{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut)}
+.bar{flex:1;height:6px;border-radius:99px;background:var(--soft);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--c,var(--pri));border-radius:99px}
+.gen{padding:8px 12px;border-radius:12px;background:var(--soft);font-weight:600;font-size:15px}
+.gen span{display:block;font-weight:500;font-size:13px;color:var(--mut)}
+.caja{padding:12px 14px;border-radius:14px;background:var(--soft);font-size:14px;margin-bottom:12px}
+.caja.warn{background:var(--warns)}.caja.ok{background:var(--oks)}
+.caja b{font-weight:700}
+.n-Primaria{--c:var(--Primaria)}.n-Secundaria{--c:var(--Secundaria)}.n-Universidad{--c:var(--Universidad)}.n-Aplicaciones{--c:var(--Aplicaciones)}.n-Todos{--c:var(--Todos)}
+
+/* Hoja de detalle */
+.velo{position:absolute;inset:0;background:rgba(5,10,25,.5);display:flex;align-items:flex-end;z-index:5}
+.hoja{background:var(--app);width:100%;max-height:88%;overflow-y:auto;border-radius:24px 24px 0 0;padding:10px 18px 22px;display:grid;gap:12px}
+.hoja .asa{width:44px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 4px}
+.hoja h3{font:700 22px/1.2 var(--fd)}
+.dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;font-size:14px}
+.dl dt{color:var(--mut)}.dl dd{margin:0;font-weight:600}
+.fila{display:flex;gap:8px;flex-wrap:wrap}
+.fila>*{flex:1 1 140px}
+input.in,select.in{width:100%;min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--app);padding:0 14px;font-size:16px}
+.aviso{position:absolute;left:10px;right:10px;top:10px;z-index:8;background:light-dark(#0f1a33,#e8eef8);color:light-dark(#fff,#0f1a33);border-radius:16px;padding:12px 14px;font-size:14px;box-shadow:0 12px 30px rgba(0,0,0,.3);transform:translateY(-140%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.aviso.on{transform:none}
+.aviso b{display:block}
+
+/* Agenda */
+.notif{border-radius:16px;background:var(--ink);color:var(--app);padding:12px 14px;display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;margin-bottom:14px;font-size:14px}
+.notif small{opacity:.75}
+.ag{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.ag .h{font:800 16px/1.1 var(--fd)}.ag .h small{display:block;font:500 12px var(--ft);color:var(--mut)}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+.sw input{width:48px;height:28px;accent-color:var(--pri)}
+
+/* QR */
+.qrc{display:grid;justify-items:center;gap:10px;padding:22px 16px;border-radius:22px;background:var(--pri);color:var(--on);text-align:center}
+.qrc .qr{background:#fff;padding:14px;border-radius:16px;line-height:0}
+.qrc .qr img,.qrc .qr canvas{width:210px!important;height:210px!important}
+.qrc b{font:800 24px/1.1 var(--fd)}
+
+/* Mapa */
+.mapa{border-radius:18px;overflow:hidden;background:light-dark(#e3ecd9,#132018);margin-bottom:12px}
+.mapa svg{display:block;width:100%;height:auto}
+.mapa rect.b{fill:light-dark(#fff,#26324a);stroke:light-dark(#9aa6b2,#4b5868)}
+.mapa rect.ev{fill:light-dark(#d6e2fb,#1d3557);stroke:var(--pri);stroke-width:1.5;cursor:pointer}
+.mapa rect.sel{fill:var(--pri);stroke:var(--pri)}
+.mapa text{font:600 11px var(--ft);fill:var(--ink);pointer-events:none}
+.mapa text.sel{fill:var(--on)}
+.lug{padding:14px;border-radius:16px;border:1.5px solid var(--line);display:grid;gap:8px}
+.lug h3{font:700 20px/1.15 var(--fd)}
+.dist{font:800 26px/1 var(--fd);color:var(--pri)}
+.dist small{font:500 13px var(--ft);color:var(--mut)}
+
+/* Servicios */
+.srv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:12px 0;border-top:1px solid var(--line)}
+.srv b{font-weight:600}.srv span{font-size:13px;color:var(--mut)}
+.srv .m{font:800 18px/1 var(--fd);text-align:right}
+.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--warns);color:var(--warn);width:fit-content}
+
+/* Equipo */
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--soft);border-radius:12px;padding:4px;margin-bottom:12px}
+.seg button{min-height:40px;border:0;border-radius:9px;background:transparent;font-weight:700;cursor:pointer;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--app);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.visor{aspect-ratio:1;border-radius:22px;background:#0b1220;position:relative;display:grid;place-items:center;color:#c9d6ee;font-size:14px;margin-bottom:12px;overflow:hidden}
+.visor::before{content:"";position:absolute;inset:18%;border:4px solid #fff;border-radius:18px;clip-path:polygon(0 0,30% 0,30% 6%,6% 6%,6% 30%,0 30%,0 70%,6% 70%,6% 94%,30% 94%,30% 100%,70% 100%,70% 94%,94% 94%,94% 70%,100% 70%,100% 30%,94% 30%,94% 6%,70% 6%,70% 0,100% 0,100% 100%,0 100%)}
+.visor::after{content:"";position:absolute;left:20%;right:20%;height:3px;background:var(--acc);top:20%;animation:scan 2.2s ease-in-out infinite alternate}
+@keyframes scan{to{top:78%}}
+.per{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.per span{font-size:13px;color:var(--mut);display:block}
+.mark{min-width:110px;min-height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--app);font-weight:700;cursor:pointer}
+.mark[aria-pressed=true]{background:var(--oks);color:var(--ok);border-color:var(--ok)}
+.codigo{font:800 64px/1 var(--fd);font-stretch:112%;letter-spacing:.06em;text-align:center;color:var(--pri);padding:18px 0 8px}
+.big{display:grid;gap:6px;padding:14px;border-radius:16px;border:1.5px solid var(--line);margin-bottom:10px}
+.big .r1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.kpi b{display:block;font:800 26px/1 var(--fd)}
+.kpi span{font-size:12px;color:var(--mut)}
+.kpi .libre b{color:var(--ok)}.kpi .libre.poco b{color:var(--acc)}
+pre.csv{font-size:12px;background:var(--soft);padding:12px;border-radius:12px;overflow-x:auto;margin:0 0 12px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{text-align:left;padding:8px 6px;border-top:1px solid var(--line)}
+th{font-size:12px;color:var(--mut);border-top:0}
+
+/* Ingreso */
+.login{display:grid;gap:14px;align-content:center;min-height:100%;text-align:center}
+.login h2{font:800 40px/1 var(--fd);font-stretch:115%}
+.err{color:var(--acc);font-weight:600;font-size:14px;min-height:20px}
+
+/* Flujo */
+.flujo{display:grid;gap:6px;margin-bottom:22px}
+.flujo h3{font:700 18px/1.2 var(--fd);margin-bottom:4px}
+.nodo{padding:10px 12px;border-radius:12px;background:var(--soft);font-weight:600;font-size:14px;position:relative}
+.nodo.dec{background:var(--warns);border:1.5px dashed var(--warn)}
+.nodo.fin{background:var(--pri);color:var(--on)}
+.nodo small{display:block;font-weight:500;font-size:13px;color:var(--mut)}
+.nodo.fin small{color:inherit;opacity:.85}
+.flecha{height:14px;width:2px;background:var(--mut);margin-left:22px}
+</style>
+</head>
+<body>
+<aside id="rev" aria-label="Panel de revisión">
+  <div>
+    <h1>Propuesta para EDEPA 10</h1>
+    <p class="sub">Etapa 1 · pantallas para revisar. Logo provisional, datos ficticios.</p>
+  </div>
+  <div class="compacto">
+    <select id="ir" aria-label="Ir a la pantalla"></select>
+  </div>
+  <div class="full">
+    <h2>Ver la app como</h2>
+    <div class="roles" id="roles"></div>
+  </div>
+  <div class="full" id="mapa-rev"></div>
+  <p class="nota full">Todo lo que ves es ficticio: personas, cupos, asistencia y la hora (miércoles 9 de diciembre, 10:12, de la semana de EDEPA 9). En este visor la cámara, el GPS, las notificaciones y las descargas están bloqueados, por eso se simulan con botones.</p>
+</aside>
+<main id="stage">
+  <div class="phone" id="app">
+    <header class="top">
+      <svg width="38" height="38" viewBox="0 0 38 38" aria-label="Logo provisional EDEPA 10" role="img"><rect width="38" height="38" rx="10" fill="var(--pri)"/><rect x="7" y="22" width="5" height="9" rx="1.5" fill="var(--on)"/><rect x="14" y="16" width="5" height="15" rx="1.5" fill="var(--on)"/><rect x="21" y="10" width="5" height="21" rx="1.5" fill="var(--on)"/><circle cx="30" cy="9" r="3.2" fill="var(--acc)"/></svg>
+      <div><b>EDEPA 10</b><div style="font-size:12px;color:var(--mut)">Logo provisional</div></div>
+      <div class="quien" id="quien"></div>
+    </header>
+    <div class="cinta">Propuesta para EDEPA 10 <span>Datos ficticios · hora simulada mié 10:12</span></div>
+    <section class="scr" id="scr" tabindex="-1"></section>
+    <nav class="tabs" id="tabs" aria-label="Secciones"></nav>
+    <div class="aviso" id="aviso" role="status"></div>
+    <div id="capa"></div>
+  </div>
+</main>
+<script src="datos.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+const E = window.EDEPA;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const min = t => { const [a, b] = t.split(':'); return a * 60 + +b; };
+const hm = m => Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0');
+const S = Object.fromEntries(E.SES.map(s => [s.id, s]));
+const DIA = Object.fromEntries(E.DIAS.map(d => [d.id, d]));
+const AHORA = { dia: 'mie', m: min('10:12') };
+const NIVELES = ['Primaria', 'Secundaria', 'Universidad', 'Aplicaciones'];
+
+const ICO = {
+  programa: 'M4 6h16M4 12h16M4 18h10', agenda: 'M7 3v3M17 3v3M4 8h16M5 5h14v15H5z', mapa: 'M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10zm0-8a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+  cerca: 'M4 10h16l-1.5-5h-13zM5 10v10h14V10M9 20v-5h6v5', qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2',
+  ahora: 'M3 12h4l3-7 4 14 3-7h4', asistencia: 'M5 12l4 4 10-10', datos: 'M4 5h16v14H4zM4 10h16M10 10v9', codigos: 'M15 7a4 4 0 1 1-3.9 5H4v3h3v2h3v-2'
+};
+const RUTAS = {
+  ingreso: { t: 'Ingreso con código', r: [], nota: 'Código personal dado por la organización, sin cédula.' },
+  programa: { t: 'Cronograma semanal', r: ['participante', 'edecan', 'organizador'], nota: 'Días, niveles, cupo e inscripción con control de choques.' },
+  agenda: { t: 'Mi agenda y avisos', r: ['participante'], nota: 'Lo inscrito, avisos antes de cada actividad.' },
+  qr: { t: 'Mi QR', r: ['participante'], nota: 'QR personal para la lista presencial.' },
+  mapa: { t: 'Mapa y cómo llegar', r: ['participante', 'edecan'], nota: 'Edificios del croquis, distancia por GPS.' },
+  cerca: { t: 'Servicios cercanos', r: ['participante'], nota: 'Cajeros, comida, farmacias, buses: solo verificados.' },
+  ahora: { t: 'Panel: qué pasa ahora', r: ['edecan', 'organizador', 'admin'], nota: 'Espacio disponible y edecán por sala.' },
+  asistencia: { t: 'Asistencia', r: ['edecan', 'organizador', 'admin'], nota: 'Escanear QR, lista por nombre sin internet, código virtual.' },
+  datos: { t: 'Exportar CSV', r: ['organizador', 'admin'], nota: 'Asistencia por día o por sesión.' },
+  codigos: { t: 'Códigos y roles', r: ['admin'], nota: 'El rol va ligado al código.' },
+  flujo: { t: 'Diagrama de flujo', r: ['participante', 'edecan', 'organizador', 'admin'], nota: 'Ingreso, inscripción y asistencia.' }
+};
+const TABS = {
+  participante: ['programa', 'agenda', 'mapa', 'cerca', 'qr'],
+  edecan: ['ahora', 'asistencia', 'programa', 'mapa'],
+  organizador: ['ahora', 'asistencia', 'programa', 'datos'],
+  admin: ['ahora', 'asistencia', 'datos', 'codigos']
+};
+const ROLN = { participante: 'Participante', edecan: 'Edecán', organizador: 'Organización', admin: 'Administración' };
+const NAVN = { programa: 'Programa', agenda: 'Agenda', mapa: 'Mapa', cerca: 'Cerca', qr: 'Mi QR', ahora: 'Ahora', asistencia: 'Asistencia', datos: 'Exportar', codigos: 'Códigos' };
+
+// Asistencia sembrada (ficticia) en las sesiones que ya empezaron
+function sembrar() {
+  const p = {};
+  E.SES.filter(s => s.cod && empezo(s)).forEach(s => {
+    const l = inscritos(s), k = Math.round(l.length * (s.dia === AHORA.dia && min(s.fin) > AHORA.m ? .55 : .8));
+    p[s.id] = Object.fromEntries(l.slice(0, k).map((x, i) => [x.id, { m: i % 5 ? 'qr' : 'lista', h: hm(min(s.ini) + (i % 9)) }]));
+  });
+  return p;
+}
+function empezo(s) { const o = E.DIAS.findIndex(d => d.id === s.dia), a = E.DIAS.findIndex(d => d.id === AHORA.dia); return o < a || (o === a && min(s.ini) <= AHORA.m); }
+function termino(s) { const o = E.DIAS.findIndex(d => d.id === s.dia), a = E.DIAS.findIndex(d => d.id === AHORA.dia); return o < a || (o === a && min(s.fin) <= AHORA.m); }
+function enCurso(s) { return empezo(s) && !termino(s); }
+function inscritos(s) { const n = Math.min(s.ins, 40), k = (s.cod.charCodeAt(1) * 7 + +s.cod.slice(1)) % E.PART.length; return Array.from({ length: n }, (_, i) => E.PART[(k + i) % E.PART.length]); }
+
+const BASE = { rol: null, nombre: '', ins: ['C03', 'P38', 'T12'], espera: [], dia: 'mie', nivel: '', seg: 'escanear', ses: '', off: false, cola: [], pres: null, av: { on: true, min: 15 }, q: '', lugar: 'd3', cat: '', mias: true, extra: [] };
+let st;
+try { st = Object.assign({}, BASE, JSON.parse(localStorage.getItem('edepa10-proto') || '{}')); } catch (e) { st = Object.assign({}, BASE); }
+if (!st.pres) st.pres = sembrar();
+function guardar() { try { localStorage.setItem('edepa10-proto', JSON.stringify(st)); } catch (e) {} }
+window.claude?.hot?.snapshot?.(() => st);
+
+const mio = id => st.ins.includes(id);
+const ocupados = s => s.ins + (mio(s.id) ? 1 : 0);
+const lleno = s => ocupados(s) >= s.cupo && !mio(s.id);
+const choques = s => st.ins.map(i => S[i]).filter(o => o && o.id !== s.id && o.dia === s.dia && min(o.ini) < min(s.fin) && min(s.ini) < min(o.fin));
+const presentes = s => Object.keys(st.pres[s.id] || {}).length + (s.ins > 40 ? Math.round((s.ins - 40) * (termino(s) ? .8 : .55)) * (empezo(s) ? 1 : 0) : 0);
+const yo = () => E.CODIGOS.find(c => c.rol === st.rol) || {};
+const ruta = () => (location.hash.slice(1) || (st.rol ? TABS[st.rol][0] : 'ingreso'));
+
+function toast(t, sub) {
+  const a = $('#aviso'); a.innerHTML = '<b>' + esc(t) + '</b>' + (sub ? esc(sub) : ''); a.classList.add('on');
+  clearTimeout(toast.k); toast.k = setTimeout(() => a.classList.remove('on'), 3200);
+}
+
+/* ---------- Pantallas ---------- */
+const V = {};
+V.ingreso = () => `<div class="login">
+  <svg width="84" height="84" viewBox="0 0 38 38" style="margin:0 auto" aria-hidden="true"><rect width="38" height="38" rx="10" fill="var(--pri)"/><rect x="7" y="22" width="5" height="9" rx="1.5" fill="var(--on)"/><rect x="14" y="16" width="5" height="15" rx="1.5" fill="var(--on)"/><rect x="21" y="10" width="5" height="21" rx="1.5" fill="var(--on)"/><circle cx="30" cy="9" r="3.2" fill="var(--acc)"/></svg>
+  <h2>EDEPA 10</h2>
+  <p class="lead">Escribí el código personal que te dio la organización. No pedimos cédula.</p>
+  <form id="f-in" style="display:grid;gap:10px">
+    <label for="codigo" style="text-align:left;font-weight:600;font-size:14px">Código personal</label>
+    <input class="in" id="codigo" autocomplete="off" autocapitalize="characters" placeholder="Ej. P-4821-DEMO" style="text-align:center;letter-spacing:.08em;font-weight:700">
+    <p class="err" id="err"></p>
+    <button class="btn pri full" type="submit">Entrar</button>
+  </form>
+  <div class="caja" style="text-align:left"><b>Códigos de demostración</b><div class="chips" style="flex-wrap:wrap;margin:8px 0 0">${E.CODIGOS.map(c => `<button class="chip" data-act="usar" data-v="${c.c}">${ROLN[c.rol]}</button>`).join('')}</div>
+  <p style="font-size:13px;color:var(--mut);margin-top:6px">El rol (participante, edecán, organización o administración) va ligado a cada código.</p></div>
+</div>`;
+
+function tarjeta(s) {
+  if (!s.cod) return `<div class="gen">${esc(s.tit)}<span>${esc(s.sala || 'Libre')}</span></div>`;
+  const ch = choques(s), est = mio(s.id) ? '<span class="est ins">Inscrito</span>' : lleno(s) ? '<span class="est lleno">Lleno</span>' : ch.length ? '<span class="est choque">Choca con ' + esc(ch[0].cod) + '</span>' : '';
+  const o = ocupados(s);
+  return `<button class="ses n-${s.nivel}" data-act="abrir" data-v="${s.id}"><span class="r1"><span class="cod">${s.cod}</span><span class="sala">${esc(s.sala)}</span>${est}</span>
+  <span class="tit">${esc(s.tit)}</span><span class="cupo"><span class="bar"><i style="width:${Math.min(100, o / s.cupo * 100)}%"></i></span>${o}/${s.cupo} cupos</span></button>`;
+}
+V.programa = () => {
+  const ses = E.SES.filter(s => s.dia === st.dia && (!st.nivel || !s.cod || s.nivel === st.nivel || s.nivel === 'Todos'));
+  const bl = [...new Set(ses.map(s => s.ini + '-' + s.fin))];
+  return `<h2 class="t">Cronograma</h2><p class="lead">Tocá una sesión para ver el detalle e inscribirte. Los cupos son ficticios.</p>
+  <div class="dias">${E.DIAS.map(d => `<button data-act="dia" data-v="${d.id}" aria-pressed="${d.id === st.dia}" class="${d.id === AHORA.dia ? 'hoy' : ''}"><b>${d.d}</b>${d.c}</button>`).join('')}</div>
+  <div class="chips"><button class="chip" data-act="nivel" data-v="" aria-pressed="${!st.nivel}">Todos</button>${NIVELES.map(n => `<button class="chip n-${n}" data-act="nivel" data-v="${n}" aria-pressed="${st.nivel === n}"><i></i>${n}</button>`).join('')}</div>
+  ${DIA[st.dia].nota ? `<p class="caja">${DIA[st.dia].n} ${DIA[st.dia].d}: ${DIA[st.dia].nota}</p>` : ''}
+  ${bl.map(k => { const [i, f] = k.split('-'), l = ses.filter(s => s.ini === i && s.fin === f), x = l[0];
+    return `<div class="blq ${enCurso(x) ? 'ahora' : termino(x) ? 'pasado' : ''}"><div class="h">${i}<small>a ${f}</small></div><div class="cards">${l.map(tarjeta).join('')}</div></div>`; }).join('')}`;
+};
+
+function hoja(s) {
+  const staff = st.rol !== 'participante', ch = choques(s), o = ocupados(s), lugar = E.LUGARES.find(l => (l.salas || []).includes(s.sala));
+  let acc = '';
+  if (staff) acc = `<a class="btn pri full" href="#asistencia" data-act="verasist" data-v="${s.id}">Tomar asistencia de ${s.cod}</a>`;
+  else if (termino(s)) acc = `<button class="btn full" disabled>Esta sesión ya terminó</button>`;
+  else if (mio(s.id)) acc = `<button class="btn full" data-act="baja" data-v="${s.id}">Cancelar mi inscripción</button>`;
+  else if (lleno(s)) acc = st.espera.includes(s.id) ? `<p class="caja">Estás en la lista de espera. Te avisamos si se libera un cupo.</p>` : `<p class="caja"><b>Sin cupo.</b> Podés anotarte en la lista de espera.</p><button class="btn full" data-act="espera" data-v="${s.id}">Unirme a la lista de espera</button>`;
+  else if (ch.length) acc = `<div class="caja warn"><b>Choque de horario.</b> Ya estás en ${ch.map(c => esc(c.cod + ' (' + c.ini + ' a ' + c.fin + ', ' + c.sala + ')')).join(' y ')}. Solo podés estar en una sesión a la vez.</div><button class="btn acc full" data-act="cambiar" data-v="${s.id}">Cambiarme a ${s.cod}</button>`;
+  else acc = `<button class="btn pri full" data-act="alta" data-v="${s.id}">Inscribirme</button>`;
+  const virt = !staff && s.virtual && enCurso(s) ? `<form class="caja" id="f-virt" data-v="${s.id}"><b>¿Estás en línea?</b> Escribí el código que se muestra en la transmisión.<div class="fila" style="margin-top:8px"><input class="in" id="cvirt" inputmode="numeric" maxlength="6" placeholder="6 dígitos"><button class="btn pri">Registrar</button></div></form>` : '';
+  return `<div class="velo" data-act="cerrar"><div class="hoja n-${s.nivel}" role="dialog" aria-modal="true" aria-labelledby="h-t">
+  <div class="asa"></div><div class="r1" style="display:flex;gap:8px;align-items:center"><span class="cod">${s.cod}</span><span class="sala">${s.tipo === 'P' ? 'Ponencia' : s.tipo === 'T' ? 'Taller' : 'Conferencia'} · ${s.nivel === 'Todos' ? 'Todo público' : s.nivel}</span></div>
+  <h3 id="h-t">${esc(s.tit)}</h3>
+  <dl class="dl"><dt>Cuándo</dt><dd>${DIA[s.dia].n} ${DIA[s.dia].d}, ${s.ini} a ${s.fin}</dd><dt>Dónde</dt><dd>${esc(s.sala)}</dd><dt>Ponente</dt><dd>${esc(s.ponente)} <span style="color:var(--mut);font-weight:400">(ficticio)</span></dd><dt>Modera</dt><dd>${esc(s.modera)}</dd>${staff ? `<dt>Edecán</dt><dd>${esc(s.edecan)}</dd>` : ''}</dl>
+  <div class="cupo" style="--c:var(--pri)"><span class="bar"><i style="width:${Math.min(100, o / s.cupo * 100)}%"></i></span><b>${Math.max(0, s.cupo - o)} cupos libres</b> de ${s.cupo}</div>
+  ${acc}${virt}
+  ${lugar ? `<a class="btn full" href="#mapa" data-act="lugar" data-v="${lugar.id}">Ver en el mapa</a>` : ''}
+  <button class="btn full" data-act="cerrar" style="border-color:var(--line);color:var(--mut)">Cerrar</button></div></div>`;
+}
+
+V.agenda = () => {
+  const l = st.ins.map(i => S[i]).filter(Boolean).sort((a, b) => E.DIAS.findIndex(d => d.id === a.dia) - E.DIAS.findIndex(d => d.id === b.dia) || min(a.ini) - min(b.ini));
+  const prox = l.find(s => !empezo(s));
+  const lu = prox && E.LUGARES.find(x => (x.salas || []).includes(prox.sala));
+  return `<h2 class="t">Mi agenda</h2><p class="lead">${l.length} actividades inscritas.</p>
+  ${prox && st.av.on ? `<div class="notif"><svg width="36" height="36" viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="10" fill="var(--pri)"/><rect x="14" y="16" width="5" height="15" rx="1.5" fill="#fff"/><rect x="21" y="10" width="5" height="21" rx="1.5" fill="#fff"/></svg><div><small>Vista previa del aviso · ${hm(min(prox.ini) - st.av.min)} ${DIA[prox.dia].c}</small><br><b>En ${st.av.min} min: ${esc(prox.cod)} en ${esc(prox.sala)}</b><br>${lu ? esc(lu.n) + ' · tocá para ver cómo llegar' : ''}</div></div>` : ''}
+  <div class="caja"><label class="sw" for="avon"><span><b>Avisos antes de cada actividad</b><br><span style="color:var(--mut);font-size:13px">Llegan aunque la app esté cerrada (etapa 4).</span></span><input type="checkbox" id="avon" ${st.av.on ? 'checked' : ''}></label>
+  <label for="avmin" style="font-size:14px;font-weight:600">Avisarme</label><select class="in" id="avmin">${[5, 10, 15, 30].map(m => `<option value="${m}" ${st.av.min === m ? 'selected' : ''}>${m} minutos antes</option>`).join('')}</select></div>
+  ${l.map(s => `<div class="ag ${termino(s) ? 'pasado' : ''}" style="${termino(s) ? 'opacity:.55' : ''}"><div class="h">${DIA[s.dia].c} ${DIA[s.dia].d}<small>${s.ini} a ${s.fin}</small></div>${tarjeta(s)}</div>`).join('') || '<p class="caja">Todavía no te inscribiste a nada. Andá a Programa.</p>'}
+  ${st.espera.length ? `<p class="caja">Lista de espera: ${st.espera.map(esc).join(', ')}</p>` : ''}`;
+};
+
+V.qr = () => { const y = yo(); return `<h2 class="t">Mi QR</h2><p class="lead">Mostralo al edecán en la puerta de cada sala. Funciona sin internet.</p>
+  <div class="qrc"><div class="qr" id="qrbox"></div><b>${esc(y.nombre || '')}</b><span>${esc(y.pid || '')} · participante (ficticio)</span></div>
+  <p class="caja" style="margin-top:12px">Subí el brillo de la pantalla si el lector no lo toma. El QR lleva una firma: no sirve copiarlo con otro nombre.</p>`; };
+
+const LAT0 = 9.855532, LNG0 = -83.911351, PX0 = [673, 644];
+const pxLL = (x, y) => [LAT0 + (y - PX0[1]) * -6.369e-6, LNG0 + (x - PX0[0]) * 6.463e-6];
+const YO = [560, 708];
+function dist(a, b) { const R = 6371000, r = Math.PI / 180, dl = (b[0] - a[0]) * r, dg = (b[1] - a[1]) * r, q = Math.sin(dl / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dg / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(q)); }
+V.mapa = () => {
+  const L = E.LUGARES.find(l => l.id === st.lugar) || E.LUGARES[0];
+  const hoy = E.SES.filter(s => s.dia === st.dia && (L.salas || []).includes(s.sala));
+  const m = Math.round(dist(pxLL(...YO), [L.lat, L.lng]));
+  return `<h2 class="t">Mapa</h2><p class="lead">Edificios del evento en azul. Tocá uno.</p>
+  <div class="mapa"><svg viewBox="340 320 440 470" role="img" aria-label="Plano del campus con los edificios del evento">
+  <path d="M340 700 C 450 690 560 700 780 690" stroke="light-dark(#fff,#2b3a33)" stroke-width="10" fill="none"/>
+  <path d="M560 330 C 556 450 566 560 560 790" stroke="light-dark(#fff,#2b3a33)" stroke-width="10" fill="none"/>
+  ${E.LUGARES.map(l => `<rect class="${l.lat ? 'ev' : 'b'} ${l.id === L.id ? 'sel' : ''}" ${l.lat ? `data-act="lugar" data-v="${l.id}" tabindex="0" role="button" aria-label="${esc(l.n)}"` : ''} x="${l.x - l.w / 2}" y="${l.y - l.h / 2}" width="${l.w}" height="${l.h}" rx="3"/><text class="${l.id === L.id ? 'sel' : ''}" x="${l.x}" y="${l.y + 4}" text-anchor="middle">${esc(l.n.replace('Edificio ', '').replace('Comedor institucional', 'Comedor').replace('Centro de las Artes', 'Artes'))}</text>`).join('')}
+  <circle cx="${YO[0]}" cy="${YO[1]}" r="14" fill="var(--acc)" opacity=".18"/><circle cx="${YO[0]}" cy="${YO[1]}" r="6" fill="var(--acc)" stroke="#fff" stroke-width="2"/><text x="${YO[0] + 10}" y="${YO[1] + 22}">Usted</text>
+  </svg></div>
+  <div class="lug"><h3>${esc(L.n)}</h3><p class="dist">${m} m <small>· unos ${Math.max(1, Math.round(m / 75))} min a pie · GPS simulado</small></p>
+  ${hoy.length ? `<p style="font-size:14px"><b>${DIA[st.dia].n}:</b> ${hoy.map(s => esc((s.cod || s.tit) + ' ' + s.ini)).join(', ')}</p>` : `<p style="font-size:14px;color:var(--mut)">Sin actividades el ${DIA[st.dia].n.toLowerCase()}.</p>`}
+  <a class="btn pri full" href="https://www.google.com/maps/dir/?api=1&destination=${L.lat},${L.lng}&travelmode=walking" target="_blank" rel="noopener">Cómo llegar</a></div>
+  <p style="font-size:13px;color:var(--mut);margin-top:10px">Posiciones tomadas del croquis de EDEPA 9; algunas son aproximadas y se confirman antes del evento.</p>`;
+};
+
+V.cerca = () => { const cats = [...new Set(E.SERVICIOS.map(s => s.cat))], l = E.SERVICIOS.filter(s => !st.cat || s.cat === st.cat);
+  return `<h2 class="t">Cerca del campus</h2><p class="lead">Cajeros, comida, farmacias y buses.</p>
+  <div class="caja warn"><b>Solo lugares verificados.</b> En la app real aparece un lugar cuando alguien de la organización lo visitó y anotó fecha y horario. Lo de abajo es un ejemplo del formato: todavía no hay nada verificado.</div>
+  <div class="chips"><button class="chip" data-act="cat" data-v="" aria-pressed="${!st.cat}">Todo</button>${cats.map(c => `<button class="chip" data-act="cat" data-v="${c}" aria-pressed="${st.cat === c}">${c}</button>`).join('')}</div>
+  ${l.map(s => `<div class="srv"><div><b>${esc(s.n)}</b><span>${esc(s.cat)} · ${esc(s.d)}</span><span class="tag">Sin verificar</span></div><div class="m">${s.m} m<span style="display:block;font:500 12px var(--ft);color:var(--mut)">${Math.max(1, Math.round(s.m / 75))} min</span></div></div>`).join('')}`; };
+
+function sesionesEquipo() {
+  const act = E.SES.filter(s => s.cod && s.dia === AHORA.dia && enCurso(s));
+  return st.rol === 'edecan' && st.mias ? act.filter(s => s.edecan === yo().nombre) : act;
+}
+V.ahora = () => {
+  const act = sesionesEquipo(), sig = E.SES.filter(s => s.cod && s.dia === AHORA.dia && min(s.ini) > AHORA.m), sm = sig.length ? sig[0].ini : '';
+  return `<h2 class="t">Ahora</h2><p class="lead">Miércoles 9, 10:12 (simulado). ${act.length} ${act.length===1?"sesión":"sesiones"} en curso.</p>
+  ${st.rol === 'edecan' ? `<div class="chips"><button class="chip" data-act="mias" data-v="1" aria-pressed="${st.mias}">Mis salas</button><button class="chip" data-act="mias" data-v="" aria-pressed="${!st.mias}">Todas</button></div>` : ''}
+  ${act.map(s => { const p = presentes(s), lib = s.cupo - p; return `<div class="big n-${s.nivel}"><div class="r1"><span class="cod">${s.cod}</span><b>${esc(s.sala)}</b><span class="sala" style="margin-left:auto">${s.ini} a ${s.fin}</span></div>
+    <div style="font-size:14px">${esc(s.tit)}</div>
+    <div class="kpi"><div><b>${ocupados(s)}</b><span>inscritos</span></div><div><b>${p}</b><span>presentes</span></div><div class="libre ${lib < 6 ? 'poco' : ''}"><b>${lib}</b><span>lugares libres</span></div></div>
+    <div class="cupo"><span class="bar"><i style="width:${Math.min(100, p / s.cupo * 100)}%"></i></span>sala al ${Math.round(p / s.cupo * 100)} %</div>
+    <div style="font-size:14px">Edecán: <b>${esc(s.edecan)}</b> · Modera: ${esc(s.modera)}</div>
+    <a class="btn" href="#asistencia" data-act="verasist" data-v="${s.id}">Tomar asistencia</a></div>`; }).join('') || '<p class="caja">No tenés salas en curso ahora.</p>'}
+  ${sm ? `<h3 style="font:700 18px var(--fd);margin:16px 0 6px">Sigue a las ${sm}</h3>${sig.filter(s => s.ini === sm).map(s => `<div class="per"><div><b>${s.cod} · ${esc(s.sala)}</b><span>Edecán: ${esc(s.edecan)} · ${ocupados(s)}/${s.cupo} inscritos</span></div></div>`).join('')}` : ''}`;
+};
+
+function codigoVirtual(id, t) { let x = Math.floor(t / 30000) * 2654435761 % 1000003; for (const c of id) x = (x * 31 + c.charCodeAt(0)) % 1000003; return String(x % 1000000).padStart(6, '0'); }
+V.asistencia = () => {
+  const ops = st.rol === 'edecan' ? E.SES.filter(s => s.cod && s.dia === AHORA.dia && s.edecan === yo().nombre) : E.SES.filter(s => s.cod && s.dia === AHORA.dia);
+  if (!ops.find(s => s.id === st.ses)) st.ses = (ops.find(enCurso) || ops[0] || {}).id || '';
+  const s = S[st.ses]; if (!s) return '<p class="caja">Sin sesiones asignadas hoy.</p>';
+  const pres = st.pres[s.id] || {}, l = inscritos(s), q = st.q.toLowerCase();
+  let cuerpo = '';
+  if (st.seg === 'escanear') cuerpo = `<div class="visor"><span style="position:relative;z-index:1;text-align:center;padding:0 24px">Apuntá al QR del participante</span></div>
+    <button class="btn pri full" data-act="simscan">Simular lectura de un QR</button>
+    <p style="font-size:13px;color:var(--mut);margin:8px 0 12px">En este visor la cámara está bloqueada. En la app real se abre la cámara trasera.</p>
+    ${Object.entries(pres).slice(-4).reverse().map(([pid, r]) => `<div class="per"><div><b>${esc((E.PART.find(p => p.id === pid) || {}).nombre)}</b><span>${pid} · ${r.m === 'qr' ? 'QR' : r.m === 'lista' ? 'lista' : 'virtual'} · ${r.h}</span></div></div>`).join('')}`;
+  else if (st.seg === 'lista') cuerpo = `<label class="sw caja" for="off"><span><b>Modo sin internet</b> (simulado)<br><span style="font-size:13px;color:var(--mut)">${st.cola.length ? st.cola.length + ' marcas en cola; se envían al volver la conexión.' : 'Las marcas se guardan en el teléfono y se envían al volver.'}</span></span><input type="checkbox" id="off" ${st.off ? 'checked' : ''}></label>
+    <input class="in" id="q" type="search" placeholder="Buscar por nombre o número" value="${esc(st.q)}" style="margin-bottom:6px">
+    <p style="font-size:13px;color:var(--mut)">${s.ins > 40 ? 'Mostrando 40 de ' + s.ins + ' inscritos.' : s.ins + ' inscritos.'} Nombres ficticios.</p>
+    ${l.filter(p => !q || p.nombre.toLowerCase().includes(q) || p.id.toLowerCase().includes(q)).map(p => `<div class="per"><div><b>${esc(p.nombre)}</b><span>${p.id}</span></div><button class="mark" data-act="marcar" data-v="${p.id}" aria-pressed="${!!pres[p.id]}">${pres[p.id] ? 'Presente' : 'Marcar'}</button></div>`).join('')}`;
+  else cuerpo = s.virtual ? `<div class="big" style="text-align:center"><span style="font-size:14px;color:var(--mut)">Código para quienes siguen ${s.cod} en línea</span><div class="codigo" id="cv">${codigoVirtual(s.id, Date.now())}</div>
+    <div class="cupo" style="--c:var(--acc)"><span class="bar"><i id="cvbar"></i></span><span id="cvs"></span></div></div>
+    <p class="caja">Mostralo en la transmisión. Cambia cada 30 segundos, así no sirve pasarlo por chat más tarde.</p>` : `<p class="caja">${s.cod} es presencial. El código virtual se usa en conferencias transmitidas.</p>`;
+  return `<h2 class="t">Asistencia</h2>
+  <select class="in" id="selses" aria-label="Sesión" style="margin-bottom:10px">${ops.map(o => `<option value="${o.id}" ${o.id === s.id ? 'selected' : ''}>${o.cod} · ${o.ini} · ${esc(o.sala)}${enCurso(o) ? ' · ahora' : ''}</option>`).join('')}</select>
+  <div class="kpi caja"><div><b>${ocupados(s)}</b><span>inscritos</span></div><div><b>${presentes(s)}</b><span>presentes</span></div><div class="libre"><b>${s.cupo - presentes(s)}</b><span>libres</span></div></div>
+  <div class="seg" role="group" aria-label="Forma de registrar">${[['escanear', 'Escanear'], ['lista', 'Lista'], ['virtual', 'Virtual']].map(([k, n]) => `<button data-act="seg" data-v="${k}" aria-pressed="${st.seg === k}">${n}</button>`).join('')}</div>${cuerpo}`;
+};
+
+function csv(dia) {
+  const f = [['sesion', 'dia', 'inicio', 'sala', 'participante', 'nombre', 'metodo', 'hora']];
+  E.SES.filter(s => s.cod && (!dia || s.dia === dia)).forEach(s => Object.entries(st.pres[s.id] || {}).forEach(([pid, r]) => f.push([s.cod, DIA[s.dia].f, s.ini, s.sala, pid, (E.PART.find(p => p.id === pid) || {}).nombre, r.m, r.h])));
+  return f.map(r => r.map(v => /[",\n]/.test(v) ? '"' + String(v).replace(/"/g, '""') + '"' : v).join(',')).join('\n');
+}
+V.datos = () => { const t = csv(st.dia), n = t.split('\n').length - 1; return `<h2 class="t">Exportar asistencia</h2><p class="lead">Archivo CSV que abre en Excel o Google Sheets.</p>
+  <div class="dias">${E.DIAS.map(d => `<button data-act="dia" data-v="${d.id}" aria-pressed="${d.id === st.dia}"><b>${d.d}</b>${d.c}</button>`).join('')}</div>
+  <p class="caja"><b>${n} registros</b> el ${DIA[st.dia].n.toLowerCase()} ${DIA[st.dia].d}. Columnas: sesión, día, inicio, sala, participante, nombre, método y hora.</p>
+  <pre class="csv" id="csv">${esc(t.split('\n').slice(0, 9).join('\n'))}${n > 8 ? '\n…' : ''}</pre>
+  <div class="fila"><button class="btn pri" data-act="copiar">Copiar CSV</button><button class="btn" disabled title="Bloqueado en este visor">Descargar .csv</button></div>
+  <p style="font-size:13px;color:var(--mut);margin-top:8px">En este visor las descargas están bloqueadas; en la app real el botón descarga el archivo.</p>`; };
+
+V.codigos = () => `<h2 class="t">Códigos y roles</h2><p class="lead">Cada código da un rol. Sin cédula ni contraseña.</p>
+  <div class="fila" style="margin-bottom:12px"><select class="in" id="nrol">${Object.entries(ROLN).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select><button class="btn pri" data-act="gen">Generar código</button></div>
+  <div style="overflow-x:auto"><table><thead><tr><th>Código</th><th>Rol</th><th>Persona</th></tr></thead><tbody>
+  ${[...E.CODIGOS, ...st.extra].map(c => `<tr><td><b>${esc(c.c)}</b></td><td>${ROLN[c.rol]}</td><td>${esc(c.nombre)}</td></tr>`).join('')}</tbody></table></div>
+  <p class="caja" style="margin-top:12px">Los códigos reales se reparten impresos o por correo, y se pueden revocar. Solo administración ve esta pantalla.</p>`;
+
+const FLUJOS = [
+  ['Ingreso', [['Abre la app o la web', ''], ['Escribe su código personal', 'Sin cédula'], ['¿El código existe y está activo?', 'No: mensaje y reintento', 1], ['Se carga su rol', 'Participante, edecán, organización o administración'], ['Pantalla inicial de su rol', '', 2]]],
+  ['Inscripción a una ponencia', [['Elige una sesión del cronograma', ''], ['¿Queda cupo?', 'No: ofrecer lista de espera', 1], ['¿Choca con algo de su agenda?', 'Sí: mostrar el choque y ofrecer cambiar', 1], ['Se reserva el cupo en una sola operación', 'Dos personas no pueden tomar el último cupo'], ['Queda en Mi agenda y se programa el aviso', '', 2]]],
+  ['Asistencia', [['El edecán elige su sesión', 'Solo las salas que tiene asignadas'], ['Escanea el QR, busca por nombre o se usa el código virtual', ''], ['¿Está inscrito y no marcado?', 'No: avisar sin duplicar', 1], ['¿Hay internet?', 'No: se guarda en el teléfono y se envía después', 1], ['Se registra con método y hora', 'Exportable a CSV', 2]]]
+];
+V.flujo = () => `<h2 class="t">Diagrama de flujo</h2><p class="lead">Los tres recorridos principales. En el repositorio va también en Mermaid.</p>
+  ${FLUJOS.map(([t, p]) => `<div class="flujo"><h3>${t}</h3>${p.map(([a, b, k], i) => `${i ? '<div class="flecha"></div>' : ''}<div class="nodo ${k === 1 ? 'dec' : k === 2 ? 'fin' : ''}">${esc(a)}${b ? `<small>${esc(b)}</small>` : ''}</div>`).join('')}</div>`).join('')}`;
+
+/* ---------- Render ---------- */
+function permitido(r) { return r === 'ingreso' || (st.rol && RUTAS[r] && RUTAS[r].r.includes(st.rol)); }
+function render() {
+  let r = ruta();
+  if (!RUTAS[r]) r = 'ingreso';
+  if (r !== 'ingreso' && !st.rol) r = 'ingreso';
+  if (!permitido(r)) r = TABS[st.rol][0];
+  $('#scr').innerHTML = V[r]();
+  $('#tabs').innerHTML = st.rol && r !== 'ingreso' ? TABS[st.rol].map(t => `<a href="#${t}" ${t === r ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICO[t]}"/></svg>${NAVN[t]}</a>`).join('') : '';
+  $('#tabs').hidden = !st.rol || r === 'ingreso';
+  $('#quien').innerHTML = st.rol ? `<strong>${esc(yo().nombre)}</strong>${ROLN[st.rol]} · <a href="#ingreso" data-act="salir" style="color:var(--pri)">Salir</a>` : '';
+  $('#capa').innerHTML = st.abierta && S[st.abierta] ? hoja(S[st.abierta]) : '';
+  if (r === 'qr' && window.QRCode) { const y = yo(); new QRCode($('#qrbox'), { text: 'EDEPA10-DEMO|' + y.pid + '|firma-ejemplo', width: 210, height: 210, correctLevel: QRCode.CorrectLevel.M }); }
+  revisar(r);
+  guardar();
+}
+function revisar(r) {
+  $('#roles').innerHTML = Object.entries(ROLN).map(([k, v]) => `<button data-act="rol" data-v="${k}" aria-pressed="${st.rol === k}">${v}</button>`).join('');
+  const grupos = [['Entrada', ['ingreso']], ['Participantes', ['programa', 'agenda', 'qr', 'mapa', 'cerca']], ['Equipo', ['ahora', 'asistencia', 'datos', 'codigos']], ['Documentación', ['flujo']]];
+  $('#mapa-rev').innerHTML = grupos.map(([g, l]) => `<h2 style="margin-top:10px">${g}</h2>${l.map(k => `<a href="#${k}" ${k === r ? 'aria-current="page"' : ''}>${RUTAS[k].t}<small>${RUTAS[k].nota}</small></a>`).join('')}`).join('');
+  $('#ir').innerHTML = grupos.flatMap(([g, l]) => l).map(k => `<option value="${k}" ${k === r ? 'selected' : ''}>${RUTAS[k].t}</option>`).join('');
+}
+function entrar(cod) {
+  const c = [...E.CODIGOS, ...st.extra].find(x => x.c === cod.trim().toUpperCase());
+  if (!c) { $('#err').textContent = 'Ese código no existe o fue desactivado. Revisalo o pedí ayuda en la mesa de inscripción.'; return; }
+  st.rol = c.rol; location.hash = TABS[c.rol][0]; render();
+}
+function rolPara(k) { const r = RUTAS[k]; if (!r || !r.r.length) return null; return st.rol && r.r.includes(st.rol) ? st.rol : r.r[0]; }
+function irA(k) { const r = rolPara(k); if (k === 'ingreso') st.rol = null; else if (r) st.rol = r; st.abierta = ''; if (location.hash.slice(1) === k) render(); else location.hash = k; }
+
+/* ---------- Eventos ---------- */
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-act]');
+  const nav = e.target.closest('#rev a[href^="#"]');
+  if (nav && !a) { e.preventDefault(); irA(nav.getAttribute('href').slice(1)); return; }
+  if (!a) return;
+  const v = a.dataset.v, s = S[v];
+  switch (a.dataset.act) {
+    case 'usar': $('#codigo').value = v; entrar(v); break;
+    case 'rol': st.rol = v; st.abierta = ''; location.hash = TABS[v][0]; render(); break;
+    case 'salir': e.preventDefault(); irA('ingreso'); break;
+    case 'dia': st.dia = v; render(); break;
+    case 'nivel': st.nivel = v; render(); break;
+    case 'cat': st.cat = v; render(); break;
+    case 'mias': st.mias = !!v; render(); break;
+    case 'abrir': st.abierta = v; render(); break;
+    case 'cerrar': if (e.target === a || a.tagName === 'BUTTON') { st.abierta = ''; render(); } break;
+    case 'alta': if (choques(s).length || lleno(s)) return; st.ins.push(v); st.abierta = ''; render(); toast('Inscrito en ' + s.cod, s.dia === AHORA.dia ? '' : 'Te avisamos ' + st.av.min + ' min antes.'); break;
+    case 'cambiar': { const ch = choques(s).map(c => c.id); st.ins = st.ins.filter(i => !ch.includes(i)).concat(v); st.abierta = ''; render(); toast('Cambiado a ' + s.cod, 'Se liberó tu cupo en ' + ch.map(i => S[i].cod).join(', ') + '.'); break; }
+    case 'baja': st.ins = st.ins.filter(i => i !== v); st.abierta = ''; render(); toast('Inscripción cancelada', 'Tu cupo queda libre para otra persona.'); break;
+    case 'espera': st.espera.push(v); render(); toast('En lista de espera', 'Te avisamos si se libera un cupo.'); break;
+    case 'lugar': e.preventDefault(); st.lugar = v; st.abierta = ''; if (ruta() !== 'mapa') location.hash = 'mapa'; else render(); break;
+    case 'verasist': e.preventDefault(); st.ses = v; st.abierta = ''; st.seg = 'escanear'; if (ruta() !== 'asistencia') location.hash = 'asistencia'; else render(); break;
+    case 'seg': st.seg = v; render(); break;
+    case 'simscan': { const ses = S[st.ses], p = st.pres[ses.id] || (st.pres[ses.id] = {}), x = inscritos(ses).find(q => !p[q.id]);
+      if (!x) { toast('Todas las personas inscritas ya están presentes'); break; }
+      registrar(ses, x, 'qr'); break; }
+    case 'marcar': { const ses = S[st.ses], p = st.pres[ses.id] || (st.pres[ses.id] = {}), x = E.PART.find(q => q.id === v);
+      if (p[v]) { delete p[v]; render(); toast('Marca quitada', x.nombre); } else registrar(ses, x, 'lista'); break; }
+    case 'copiar': navigator.clipboard?.writeText(csv(st.dia)).then(() => toast('CSV copiado'), () => toast('No se pudo copiar', 'Seleccioná el texto a mano.')); break;
+    case 'gen': { const r = $('#nrol').value, c = r[0].toUpperCase() + '-' + (1000 + Math.floor(Math.random() * 9000)) + '-DEMO'; st.extra.push({ c, rol: r === 'admin' ? 'admin' : r, nombre: 'Persona ficticia ' + (st.extra.length + 1), pid: r === 'participante' ? 'P-1001' : '' }); render(); toast('Código creado', c); break; }
+  }
+});
+function registrar(ses, x, m) {
+  const p = st.pres[ses.id] || (st.pres[ses.id] = {});
+  p[x.id] = { m, h: hm(AHORA.m) };
+  if (st.off) st.cola.push(x.id);
+  render(); toast((st.off ? 'Guardado sin internet: ' : 'Presente: ') + x.nombre, ses.cod + ' · ' + ses.sala);
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && st.abierta) { st.abierta = ''; render(); }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('rect[data-act]')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
+});
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  if (e.target.id === 'f-in') entrar($('#codigo').value);
+  if (e.target.id === 'f-virt') { const s = S[e.target.dataset.v], ok = $('#cvirt').value === codigoVirtual(s.id, Date.now());
+    toast(ok ? 'Asistencia virtual registrada' : 'Código incorrecto o vencido', ok ? s.cod : 'Pedí el código que se muestra ahora en la transmisión.'); }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'avon') { st.av.on = t.checked; render(); }
+  if (t.id === 'avmin') { st.av.min = +t.value; render(); }
+  if (t.id === 'selses') { st.ses = t.value; render(); }
+  if (t.id === 'off') { st.off = t.checked; if (!st.off && st.cola.length) { const n = st.cola.length; st.cola = []; toast('Conexión de vuelta', n + ' marcas enviadas.'); } render(); }
+  if (t.id === 'ir') irA(t.value);
+});
+document.addEventListener('input', e => { if (e.target.id === 'q') { st.q = e.target.value; const pos = e.target.selectionStart; render(); const q = $('#q'); q.focus(); q.setSelectionRange(pos, pos); } });
+window.addEventListener('hashchange', () => { const k = ruta(), r = rolPara(k); if (k !== 'ingreso' && r && r !== st.rol && !permitido(k)) st.rol = r; render(); $('#scr').scrollTop = 0; });
+setInterval(() => {
+  const cv = $('#cv'); if (!cv) return;
+  const s = S[st.ses], t = Date.now(), r = 30 - Math.floor(t / 1000) % 30;
+  cv.textContent = codigoVirtual(s.id, t); $('#cvbar').style.width = (r / 30 * 100) + '%'; $('#cvs').textContent = 'cambia en ' + r + ' s';
+}, 1000);
+render();
+}
+</script>
+</body>
+</html>
