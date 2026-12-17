@@ -6,7 +6,9 @@ flowchart TD
   A[Abrir app] --> B[Escribir código personal]
   B --> C{¿Código válido?}
   C -- No --> B2[Mensaje: revisá el código] --> B
-  C -- Sí --> D{Rol ligado al código}
+  C -- Sí --> F{¿Primera vez con datos cargados?}
+  F -- Sí --> F2[Confirmar o corregir identificación, nombre, apellidos y nacionalidad] --> D
+  F -- No --> D{Rol ligado al código}
   D -- Participante --> P[Cronograma · Agenda · Mapa · QR]
   D -- Edecán --> E[Ahora · Asistencia de sus salas]
   D -- Organización --> O[Ahora · Asistencia · Exportar]
@@ -42,4 +44,18 @@ flowchart TD
   VC -- Sí --> G
   VC -- No --> VE[Código vencido]
   G --> CSV[Exportar CSV]
+```
+
+## Asistencia sin entrar a la sala (sesiones seguidas)
+```mermaid
+flowchart TD
+  A[Participante presente en la sesión A] --> B{¿La siguiente en la MISMA sala empieza en 10 min o menos?}
+  B -- No --> Z[Nada: el edecán registra en la puerta de la próxima]
+  B -- Sí --> C[A los 3 min de empezar B llega «¿Seguís en la sala?»]
+  C -- No, me fui --> Z
+  C -- Sí --> D[Escribe el código de sala de 4 dígitos que está en la pantalla o dice quien modera]
+  D --> E{¿Código correcto?}
+  E -- No --> D
+  E -- Sí --> F[Presente en B con método «continuidad»; si no estaba inscrito y hay cupo, queda inscrito]
+  F --> G[El edecán ve cuántos confirmaron sin entrar]
 ```

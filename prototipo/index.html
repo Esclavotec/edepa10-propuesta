@@ -117,6 +117,7 @@ h2.t{font:800 28px/1.05 var(--fd);font-stretch:108%;margin-bottom:4px}
 .filtro .lista button[disabled]{opacity:.4;cursor:default}
 .filtro .lista i{width:10px;height:10px;border-radius:50%;background:var(--c)}
 .filtro .lista small{color:var(--mut);font-weight:500}
+.et{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
 .dias{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:12px}
 .dias button{min-height:56px;border-radius:12px;border:1.5px solid var(--line);background:var(--app);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;font-weight:600;position:relative}
 .dias button b{font:800 20px/1 var(--fd)}
@@ -304,6 +305,7 @@ const ICO = {
 const RUTAS = {
   ingreso: { t: 'Ingreso con código', r: [], nota: 'Código personal dado por la organización, sin cédula.' },
   programa: { t: 'Cronograma semanal', r: ['participante', 'edecan', 'organizador', 'admin'], nota: 'Días, niveles, cupo e inscripción con control de choques.' },
+  confirmar: { t: 'Confirmar mis datos', r: ['participante', 'edecan', 'organizador', 'admin'], nota: 'Primera entrada con un código nuevo.' },
   agenda: { t: 'Mi agenda y avisos', r: ['participante', 'edecan', 'organizador', 'admin'], nota: 'Lo inscrito, avisos antes de cada actividad.' },
   qr: { t: 'Mi QR', r: ['participante', 'edecan', 'organizador', 'admin'], nota: 'QR personal para la lista presencial.' },
   mapa: { t: 'Mapa y cómo llegar', r: ['participante', 'edecan', 'organizador', 'admin'], nota: 'Edificios del croquis, distancia por GPS.' },
@@ -342,7 +344,7 @@ function termino(s) { const o = E.DIAS.findIndex(d => d.id === s.dia), a = E.DIA
 function enCurso(s) { return empezo(s) && !termino(s); }
 function inscritos(s) { const n = Math.min(s.ins, 40), k = (s.cod.charCodeAt(1) * 7 + +s.cod.slice(1)) % E.PART.length; return Array.from({ length: n }, (_, i) => E.PART[(k + i) % E.PART.length]); }
 
-const BASE = { rol: null, nombre: '', ins: ['C03', 'P38', 'T12'], espera: [], dia: 'mie', nivel: '', seg: 'escanear', ses: '', off: false, cola: [], pres: null, av: { on: true, min: 15 }, q: '', lugar: 'd3', cat: '', mias: true, extra: [], abq: {}, pq: '', pid: '', sigue: null };
+const BASE = { rol: null, nombre: '', ins: ['C03', 'P38', 'T12'], espera: [], dia: 'mie', nivel: '', seg: 'escanear', ses: '', off: false, cola: [], pres: null, av: { on: true, min: 15 }, q: '', lugar: 'd3', cat: '', mias: true, extra: [], abq: {}, pq: '', pid: '', sigue: null, cod: '' };
 let st;
 try { st = Object.assign({}, BASE, JSON.parse(localStorage.getItem('edepa10-proto') || '{}')); } catch (e) { st = Object.assign({}, BASE); }
 if (!st.pres) st.pres = sembrar();
@@ -354,7 +356,32 @@ const ocupados = s => s.ins + (mio(s.id) ? 1 : 0);
 const lleno = s => ocupados(s) >= s.cupo && !mio(s.id);
 const choques = s => st.ins.map(i => S[i]).filter(o => o && o.id !== s.id && o.dia === s.dia && min(o.ini) < min(s.fin) && min(s.ini) < min(o.fin));
 const presentes = s => Object.keys(st.pres[s.id] || {}).length + (s.ins > 40 ? Math.round((s.ins - 40) * (termino(s) ? .8 : .55)) * (empezo(s) ? 1 : 0) : 0);
-const yo = () => E.CODIGOS.find(c => c.rol === st.rol) || {};
+const todosCodigos = () => [...E.CODIGOS, ...st.extra];
+const yo = () => todosCodigos().find(c => c.c === st.cod && c.rol === st.rol) || E.CODIGOS.find(c => c.rol === st.rol) || {};
+const pendiente = () => { const y = yo(); return !!(st.rol && y.d && !y.conf); };
+const TIPOID = { cr: 'Cédula de Costa Rica', dimex: 'DIMEX (residente extranjero)', pas: 'Pasaporte' };
+const NACS = ['Costarricense', 'Nicaragüense', 'Panameña', 'Colombiana', 'Venezolana', 'Salvadoreña', 'Hondureña', 'Guatemalteca', 'Mexicana', 'Española', 'Estadounidense'];
+function validarId(t, n) {
+  const d = String(n || '').replace(/[\s-]/g, '');
+  if (!d) return { ok: true, v: '' };
+  if (t === 'cr') return /^[1-9]\d{8}$/.test(d) ? { ok: true, v: d[0] + '-' + d.slice(1, 5) + '-' + d.slice(5) } : { ok: false, e: 'La cédula de Costa Rica tiene 9 dígitos, por ejemplo 1-0234-0567.' };
+  if (t === 'dimex') return /^\d{11,12}$/.test(d) ? { ok: true, v: d } : { ok: false, e: 'El DIMEX tiene 11 o 12 dígitos.' };
+  return /^[A-Za-z0-9]{5,20}$/.test(d) ? { ok: true, v: d.toUpperCase() } : { ok: false, e: 'El pasaporte lleva de 5 a 20 letras o números.' };
+}
+const enmascarar = v => v ? '•••• ' + v.replace(/\W/g, '').slice(-4) : '—';
+function camposPersona(d, pre) { // formulario compartido: admin al crear y persona al confirmar
+  return `<label class="et" for="${pre}tipo">Identificación</label><select class="in" id="${pre}tipo">${Object.entries(TIPOID).map(([k, v]) => `<option value="${k}" ${d.tipo === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+  <label class="et" for="${pre}num">Número</label><input class="in" id="${pre}num" value="${esc(d.num || '')}" autocomplete="off" placeholder="${d.tipo === 'pas' ? 'Letras y números' : d.tipo === 'dimex' ? '11 o 12 dígitos' : '1-0234-0567'}">
+  <label class="et" for="${pre}nom">Nombre</label><input class="in" id="${pre}nom" value="${esc(d.nombre || '')}" autocomplete="off">
+  <label class="et" for="${pre}ape">Apellidos</label><input class="in" id="${pre}ape" value="${esc(d.apellidos || '')}" autocomplete="off">
+  <label class="et" for="${pre}nac">Nacionalidad</label><input class="in" id="${pre}nac" list="nacs" value="${esc(d.nac || '')}" autocomplete="off"><datalist id="nacs">${NACS.map(n => `<option value="${n}">`).join('')}</datalist>`;
+}
+function leerPersona(pre) {
+  const g = k => ($('#' + pre + k)?.value || '').trim();
+  const d = { tipo: g('tipo'), num: g('num'), nombre: g('nom'), apellidos: g('ape'), nac: g('nac') };
+  if (pre === 'n' && d.tipo === 'cr' && d.num && !d.nac) d.nac = 'Costarricense';
+  return d;
+}
 // Sesión que sigue en la MISMA sala con 10 min o menos de diferencia, y la anterior
 function siguienteEnSala(s) { return E.SES.find(x => x.cod && x.dia === s.dia && x.sala === s.sala && min(x.ini) >= min(s.fin) && min(x.ini) - min(s.fin) <= 10); }
 function anteriorEnSala(s) { return E.SES.find(x => x.cod && x.dia === s.dia && x.sala === s.sala && min(s.ini) >= min(x.fin) && min(s.ini) - min(x.fin) <= 10); }
@@ -579,14 +606,25 @@ V.datos = () => { const t = csv(st.dia), n = t.split('\n').length - 1; return `<
   ${bloquePersona()}
   <p style="font-size:13px;color:var(--mut);margin-top:8px">En este visor las descargas están bloqueadas; en la app real el botón descarga el archivo.</p>`; };
 
-V.codigos = () => `<h2 class="t">Códigos y roles</h2><p class="lead">Cada código da un rol. Sin cédula ni contraseña.</p>
-  <div class="fila" style="margin-bottom:12px"><select class="in" id="nrol">${Object.entries(ROLN).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select><button class="btn pri" data-act="gen">Generar código</button></div>
-  <div style="overflow-x:auto"><table><thead><tr><th>Código</th><th>Rol</th><th>Persona</th></tr></thead><tbody>
-  ${[...E.CODIGOS, ...st.extra].map(c => `<tr><td><b>${esc(c.c)}</b></td><td>${ROLN[c.rol]}</td><td>${esc(c.nombre)}</td></tr>`).join('')}</tbody></table></div>
+V.confirmar = () => { const y = yo(); return `<h2 class="t">Confirmá tus datos</h2>
+  <p class="lead">La organización cargó esto con tu código. Revisalo y corregí lo que haga falta; se usa para tu constancia de participación.</p>
+  <form id="f-conf" class="caja" style="background:var(--app);border:1.5px solid var(--line)">${camposPersona(y.d, 'c')}
+  <p id="cerr" style="color:var(--warn);font-size:14px;min-height:1em;margin:8px 0 0"></p>
+  <button class="btn pri full" style="margin-top:6px">Mis datos están bien</button></form>
+  <p style="font-size:13px;color:var(--mut)">Solo vos y la administración ven tu identificación. Se entra siempre con el código, nunca con la cédula. Datos ficticios.</p>`; };
+V.codigos = () => `<h2 class="t">Códigos y roles</h2><p class="lead">Cada código da un rol. Se entra solo con el código; la cédula es un dato, no una contraseña.</p>
+  <details class="caja" ${st.extra.length ? '' : 'open'}><summary style="font-weight:700;cursor:pointer">Nueva persona</summary>
+  <form id="f-nuevo"><label class="et" for="nrol">Rol</label><select class="in" id="nrol">${Object.entries(ROLN).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+  ${camposPersona({ tipo: 'cr' }, 'n')}
+  <p style="font-size:13px;color:var(--mut);margin:8px 0 0">Lo que dejes vacío lo completa la persona la primera vez que entra, y lo demás lo confirma o corrige.</p>
+  <p id="nerr" style="color:var(--warn);font-size:14px;min-height:1em;margin:6px 0 0"></p>
+  <button class="btn pri full">Crear código</button></form></details>
+  <div style="overflow-x:auto"><table><thead><tr><th>Código</th><th>Rol</th><th>Persona</th><th>Datos</th></tr></thead><tbody>
+  ${todosCodigos().map(c => `<tr><td><b>${esc(c.c)}</b>${c.d ? `<br><button class="mark" data-act="probar" data-v="${c.c}" style="margin-top:4px;min-height:30px">Probar</button>` : ''}</td><td>${ROLN[c.rol]}</td><td>${esc(c.nombre || '(sin nombre)')}${c.d ? `<br><small style="color:var(--mut)">${c.d.num ? (c.d.tipo === 'cr' ? 'Céd.' : c.d.tipo === 'dimex' ? 'DIMEX' : 'Pas.') + ' ' + enmascarar(c.d.num) : 'Sin identificación'}${c.d.nac ? ' · ' + esc(c.d.nac) : ''}</small>` : ''}</td><td>${!c.d ? 'Demo' : c.conf ? '<span class="est ins" style="margin:0">Confirmados</span>' : '<span class="est choque" style="margin:0">Por confirmar</span>'}</td></tr>`).join('')}</tbody></table></div>
   <p class="caja" style="margin-top:12px">Los códigos reales se reparten impresos o por correo, y se pueden revocar. Solo administración ve esta pantalla.</p>`;
 
 const FLUJOS = [
-  ['Ingreso', [['Abre la app o la web', ''], ['Escribe su código personal', 'Sin cédula'], ['¿El código existe y está activo?', 'No: mensaje y reintento', 1], ['Se carga su rol', 'Participante, edecán, organización o administración'], ['Pantalla inicial de su rol', '', 2]]],
+  ['Ingreso', [['Abre la app o la web', ''], ['Escribe su código personal', 'Sin cédula'], ['¿El código existe y está activo?', 'No: mensaje y reintento', 1], ['Se carga su rol', 'Participante, edecán, organización o administración'], ['¿Primera vez?', 'Sí: confirma o corrige sus datos', 1], ['Pantalla inicial de su rol', '', 2]]],
   ['Inscripción a una ponencia', [['Elige una sesión del cronograma', ''], ['¿Queda cupo?', 'No: ofrecer lista de espera', 1], ['¿Choca con algo de su agenda?', 'Sí: mostrar el choque y ofrecer cambiar', 1], ['Se reserva el cupo en una sola operación', 'Dos personas no pueden tomar el último cupo'], ['Queda en Mi agenda y se programa el aviso', '', 2]]],
   ['Asistencia', [['El edecán elige su sesión', 'Solo las salas que tiene asignadas'], ['Escanea el QR, busca por nombre o se usa el código virtual', ''], ['¿Está inscrito y no marcado?', 'No: avisar sin duplicar', 1], ['¿Hay internet?', 'No: se guarda en el teléfono y se envía después', 1], ['Se registra con método y hora', 'Exportable a CSV', 2]]]
 ];
@@ -597,17 +635,19 @@ V.flujo = () => `<h2 class="t">Diagrama de flujo</h2><p class="lead">Los tres re
 
 /* ---------- Render ---------- */
 const EQ = ['edecan', 'organizador', 'admin'];
-const ACC = { verasist: EQ, seg: EQ, simscan: EQ, marcar: EQ, mias: ['edecan'], copiar: ['organizador', 'admin'], copiarp: ['organizador', 'admin'], elegirp: ['organizador', 'admin'], otrop: ['organizador', 'admin'], gen: ['admin'] };
+const ACC = { verasist: EQ, seg: EQ, simscan: EQ, marcar: EQ, mias: ['edecan'], copiar: ['organizador', 'admin'], copiarp: ['organizador', 'admin'], elegirp: ['organizador', 'admin'], otrop: ['organizador', 'admin'], gen: ['admin'], probar: ['admin'] };
 const puede = a => !ACC[a] || ACC[a].includes(st.rol);
 function permitido(r) { return r === 'ingreso' || (!!st.rol && (MENU[st.rol].includes(r) || r === 'flujo' || (r === 'mas' && TABS[st.rol].includes('mas')))); }
 function render() {
   let r = ruta();
   if (!RUTAS[r]) r = 'ingreso';
   if (r !== 'ingreso' && !st.rol) r = 'ingreso';
-  if (!permitido(r)) { history.replaceState(null, '', '#' + TABS[st.rol][0]); r = TABS[st.rol][0]; }
+  if (pendiente() && r !== 'ingreso') { if (r !== 'confirmar') history.replaceState(null, '', '#confirmar'); r = 'confirmar'; }
+  else if (r === 'confirmar' || !permitido(r)) { history.replaceState(null, '', '#' + TABS[st.rol][0]); r = TABS[st.rol][0]; }
   $('#scr').innerHTML = V[r]();
   $('#tabs').innerHTML = st.rol && r !== 'ingreso' ? TABS[st.rol].map(t => `<a href="#${t}" ${t === r || (t === 'mas' && !TABS[st.rol].includes(r) && r !== 'flujo') ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICO[t]}"/></svg>${NAVN[t]}</a>`).join('') : '';
-  $('#tabs').hidden = !st.rol || r === 'ingreso';
+  $('#tabs').hidden = !st.rol || r === 'ingreso' || r === 'confirmar';
+  if (r === 'confirmar') $('#tabs').innerHTML = '';
   $('#quien').innerHTML = st.rol ? `<strong>${esc(yo().nombre)}</strong>${ROLN[st.rol]} · <a href="#ingreso" data-act="salir" style="color:var(--pri)">Salir</a>` : '';
   $('#capa').innerHTML = st.abierta && S[st.abierta] ? hoja(S[st.abierta]) : st.sigue && S[st.sigue.b] ? hojaSigue(S[st.sigue.a], S[st.sigue.b]) : '';
   if (r === 'qr' && window.qrcode) { const y = yo(); const q = qrcode(0, 'M'); q.addData('EDEPA10-DEMO|' + y.pid + '|firma-ejemplo'); q.make(); $('#qrbox').innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); }
@@ -619,7 +659,7 @@ function revisar(r) {
   const grupos = [['Entrada', ['ingreso']], ['Participantes', ['programa', 'agenda', 'qr', 'mapa', 'cerca']], ['Equipo', ['ahora', 'asistencia', 'datos', 'codigos']], ['Documentación', ['flujo']]]
     .map(([g, l]) => [g, l.filter(k => k === 'ingreso' || k === 'flujo' || (st.rol && MENU[st.rol].includes(k)))]).filter(([g, l]) => l.length);
   $('#mapa-rev').innerHTML = grupos.map(([g, l]) => `<h2 style="margin-top:10px">${g}</h2>${l.map(k => `<a href="#${k}" ${k === r ? 'aria-current="page"' : ''}>${RUTAS[k].t}<small>${RUTAS[k].nota}</small></a>`).join('')}`).join('');
-  $('#ir').innerHTML = grupos.flatMap(([g, l]) => l).concat(r === 'mas' ? ['mas'] : []).map(k => `<option value="${k}" ${k === r ? 'selected' : ''}>${RUTAS[k].t}</option>`).join('');
+  $('#ir').innerHTML = grupos.flatMap(([g, l]) => l).concat(['mas', 'confirmar'].includes(r) ? [r] : []).map(k => `<option value="${k}" ${k === r ? 'selected' : ''}>${RUTAS[k].t}</option>`).join('');
 }
 /* ---------- Animaciones ---------- */
 const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -637,14 +677,14 @@ function animRol(c) {
   const R = ROLINFO[c.rol];
   $('#anim').innerHTML = `<div class="bienv" style="--rc:${R.c}" role="status"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${R.i}"/></svg></div>
     <div class="ok"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>Código válido · entrás como</div>
-    <div class="rol">${ROLN[c.rol]}</div><div class="nom">Hola, ${esc(c.nombre.split(' ')[0])}</div><div class="det">${R.d}</div></div>`;
+    <div class="rol">${ROLN[c.rol]}</div><div class="nom">${c.nombre ? 'Hola, ' + esc(c.nombre.split(' ')[0]) : '¡Bienvenida/o!'}</div><div class="det">${R.d}</div></div>`;
   setTimeout(() => { $('#anim').innerHTML = ''; }, reducido ? 900 : 2150);
 }
 function entrar(cod) {
-  const c = [...E.CODIGOS, ...st.extra].find(x => x.c === cod.trim().toUpperCase());
+  const c = todosCodigos().find(x => x.c === cod.trim().toUpperCase());
   if (!c) { $('#err').textContent = 'Ese código no existe o fue desactivado. Revisalo o pedí ayuda en la mesa de inscripción.'; return; }
   animRol(c);
-  st.rol = c.rol; location.hash = TABS[c.rol][0]; render();
+  st.rol = c.rol; st.cod = c.c; st.abierta = ''; location.hash = c.d && !c.conf ? 'confirmar' : TABS[c.rol][0]; render();
 }
 function irA(k) { if (k === 'ingreso') st.rol = null; st.abierta = ''; if (location.hash.slice(1) === k) render(); else location.hash = k; }
 
@@ -687,7 +727,7 @@ document.addEventListener('click', e => {
     case 'marcar': { const ses = S[st.ses], p = st.pres[ses.id] || (st.pres[ses.id] = {}), x = E.PART.find(q => q.id === v);
       if (p[v]) { delete p[v]; render(); toast('Marca quitada', x.nombre); } else registrar(ses, x, 'lista'); break; }
     case 'copiar': navigator.clipboard?.writeText(csv(st.dia)).then(() => toast('CSV copiado'), () => toast('No se pudo copiar', 'Seleccioná el texto a mano.')); break;
-    case 'gen': { const r = $('#nrol').value, c = r[0].toUpperCase() + '-' + (1000 + Math.floor(Math.random() * 9000)) + '-DEMO'; st.extra.push({ c, rol: r === 'admin' ? 'admin' : r, nombre: 'Persona ficticia ' + (st.extra.length + 1), pid: r === 'participante' ? 'P-1001' : '' }); render(); toast('Código creado', c); break; }
+    case 'probar': entrar(v); break;
   }
 });
 function registrar(ses, x, m) {
@@ -703,6 +743,17 @@ document.addEventListener('keydown', e => {
 document.addEventListener('submit', e => {
   e.preventDefault();
   if (e.target.id === 'f-in') entrar($('#codigo').value);
+  if (e.target.id === 'f-nuevo' && st.rol === 'admin') { const d = leerPersona('n'), v = validarId(d.tipo, d.num), r = $('#nrol').value;
+    if (!v.ok) { $('#nerr').textContent = v.e; return; } d.num = v.v;
+    if (d.num && todosCodigos().some(c => c.d && c.d.tipo === d.tipo && c.d.num === d.num)) { $('#nerr').textContent = 'Ya hay un código con esa identificación.'; return; }
+    const c = r[0].toUpperCase() + '-' + (1000 + Math.floor(Math.random() * 9000)) + '-DEMO';
+    st.extra.push({ c, rol: r, d, conf: false, nombre: [d.nombre, d.apellidos].filter(Boolean).join(' '), pid: (r === 'participante' ? 'P-' : r[0].toUpperCase() + '-') + (5001 + st.extra.length) });
+    render(); toast('Código creado: ' + c, 'Al entrar por primera vez, la persona confirma sus datos.'); }
+  if (e.target.id === 'f-conf' && pendiente()) { const d = leerPersona('c'), v = validarId(d.tipo, d.num);
+    if (!v.ok) { $('#cerr').textContent = v.e; return; }
+    if (!d.num || !d.nombre || !d.apellidos || !d.nac) { $('#cerr').textContent = 'Completá identificación, nombre, apellidos y nacionalidad.'; return; }
+    d.num = v.v; const y = st.extra.find(c => c.c === st.cod); y.d = d; y.conf = true; y.nombre = d.nombre + ' ' + d.apellidos;
+    location.hash = TABS[st.rol][0]; render(); toast('Datos confirmados', 'Gracias, ' + d.nombre + '.'); }
   if (e.target.id === 'f-sigue' && st.sigue) { const b = S[st.sigue.b];
     if ($('#csala').value.trim() !== codigoSala(b)) { toast('Código de sala incorrecto', 'Fijate en la pantalla o preguntale a quien modera.'); return; }
     if (!mio(b.id)) { const ch = choques(b).map(c => c.id); st.ins = st.ins.filter(i => !ch.includes(i)).concat(b.id); }
