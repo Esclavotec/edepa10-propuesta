@@ -127,7 +127,7 @@ input.in,select.in{width:100%;min-height:48px;border-radius:12px;border:1.5px so
 /* QR */
 .qrc{display:grid;justify-items:center;gap:10px;padding:22px 16px;border-radius:22px;background:var(--pri);color:var(--on);text-align:center}
 .qrc .qr{background:#fff;padding:14px;border-radius:16px;line-height:0}
-.qrc .qr img,.qrc .qr canvas{width:210px!important;height:210px!important}
+.qrc .qr svg{width:210px;height:210px;display:block}
 .qrc b{font:800 24px/1.1 var(--fd)}
 
 /* Mapa */
@@ -145,7 +145,7 @@ input.in,select.in{width:100%;min-height:48px;border-radius:12px;border:1.5px so
 
 /* Servicios */
 .srv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:12px 0;border-top:1px solid var(--line)}
-.srv b{font-weight:600}.srv span{font-size:13px;color:var(--mut)}
+.srv b{font-weight:600;display:block}.srv span{font-size:13px;color:var(--mut)}.srv .tag{display:inline-block;margin-top:4px}
 .srv .m{font:800 18px/1 var(--fd);text-align:right}
 .tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--warns);color:var(--warn);width:fit-content}
 
@@ -220,7 +220,7 @@ th{font-size:12px;color:var(--mut);border-top:0}
   </div>
 </main>
 <script src="datos.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="qr.js"></script>
 <script>
 {
 const E = window.EDEPA;
@@ -470,7 +470,7 @@ function render() {
   $('#tabs').hidden = !st.rol || r === 'ingreso';
   $('#quien').innerHTML = st.rol ? `<strong>${esc(yo().nombre)}</strong>${ROLN[st.rol]} · <a href="#ingreso" data-act="salir" style="color:var(--pri)">Salir</a>` : '';
   $('#capa').innerHTML = st.abierta && S[st.abierta] ? hoja(S[st.abierta]) : '';
-  if (r === 'qr' && window.QRCode) { const y = yo(); new QRCode($('#qrbox'), { text: 'EDEPA10-DEMO|' + y.pid + '|firma-ejemplo', width: 210, height: 210, correctLevel: QRCode.CorrectLevel.M }); }
+  if (r === 'qr' && window.qrcode) { const y = yo(); const q = qrcode(0, 'M'); q.addData('EDEPA10-DEMO|' + y.pid + '|firma-ejemplo'); q.make(); $('#qrbox').innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); }
   revisar(r);
   guardar();
 }
