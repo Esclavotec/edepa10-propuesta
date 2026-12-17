@@ -380,8 +380,8 @@ function tarjeta(s) {
   if (!s.cod) return `<div class="gen">${esc(s.tit)}<span>${esc(s.sala || 'Libre')}</span></div>`;
   const ch = choques(s), est = mio(s.id) ? '<span class="est ins">Inscrito</span>' : lleno(s) ? '<span class="est lleno">Lleno</span>' : ch.length ? '<span class="est choque">Choca con ' + esc(ch[0].cod) + '</span>' : '';
   const o = ocupados(s);
-  return `<button class="ses n-${s.nivel}" data-act="abrir" data-v="${s.id}"><span class="r1"><span class="cod">${s.cod}</span><span class="sala">${esc(s.sala)}</span><span class="oc">· ${o}/${s.cupo}</span>${est}</span>
-  <span class="tit">${esc(s.tit)}</span><span class="linea" style="width:${Math.min(100, o / s.cupo * 100)}%" title="${o} de ${s.cupo} cupos"></span></button>`;
+  return `<button class="ses n-${s.nivel}" data-act="abrir" data-v="${s.id}"><span class="r1"><span class="cod">${s.cod}</span><span class="sala">${s.ini}–${s.fin}</span>${est}</span>
+  <span class="tit">${esc(s.tit)}</span><span class="oc">${o >= s.cupo ? 'Sin cupo' : 'Quedan ' + (s.cupo - o) + ' de ' + s.cupo + ' cupos'}</span><span class="linea" style="width:${Math.min(100, o / s.cupo * 100)}%" title="${o} de ${s.cupo} cupos"></span></button>`;
 }
 function filtro(titulo, act, actual, ops) { // ops: [valor, texto, clase, cantidad|null]
   const sel = ops.find(o => o[0] === actual) || ops[0];
