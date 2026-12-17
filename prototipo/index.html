@@ -102,25 +102,49 @@ h2.t{font:800 28px/1.05 var(--fd);font-stretch:108%;margin-bottom:4px}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--app);border-color:var(--ink)}
 .chip i{width:9px;height:9px;border-radius:50%;background:var(--c)}
 .chip small{font-size:12px;font-weight:700;opacity:.6}
+.filtro{position:relative;margin-bottom:12px}
+.filtro>summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--app);font-weight:600;font-size:15px;cursor:pointer}
+.filtro>summary::-webkit-details-marker{display:none}
+.filtro>summary span{color:var(--mut);font-weight:500}
+.filtro>summary i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.filtro>summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
+.filtro[open]>summary::after{transform:translateY(2px) rotate(-135deg)}
+.filtro .lista{position:absolute;z-index:5;left:0;right:0;top:calc(100% + 4px);background:var(--app);border:1.5px solid var(--line);border-radius:12px;padding:4px;box-shadow:0 10px 24px rgb(0 0 0/.18);display:grid}
+.filtro .lista button{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:0;border-radius:8px;background:none;font:600 15px var(--ft);color:inherit;text-align:left;cursor:pointer}
+.filtro .lista button:hover{background:var(--soft)}
+.filtro .lista button[aria-pressed=true]{background:var(--soft)}
+.filtro .lista button[aria-pressed=true]::after{content:"✓";margin-left:auto;color:var(--pri)}
+.filtro .lista button[disabled]{opacity:.4;cursor:default}
+.filtro .lista i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.filtro .lista small{color:var(--mut);font-weight:500}
 .dias{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:12px}
 .dias button{min-height:56px;border-radius:12px;border:1.5px solid var(--line);background:var(--app);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;font-weight:600;position:relative}
 .dias button b{font:800 20px/1 var(--fd)}
 .dias button[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:var(--on)}
 .dias button.hoy::after{content:"";position:absolute;top:6px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--acc)}
 .blq{display:grid;grid-template-columns:54px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.blq .res{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:6px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--app);font:600 14px var(--ft);color:inherit;text-align:left;cursor:pointer}
+.blq .res .pts{display:flex;gap:3px}
+.blq .res .pts i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.blq .res .yo{font-size:12px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--oks);color:var(--ok)}
+.blq .res::after{content:"";margin-left:auto;flex:none;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);opacity:.6}
+.blq .res[aria-expanded=true]{border-color:transparent;background:var(--soft);margin-bottom:6px}
+.blq .res[aria-expanded=true]::after{transform:rotate(-135deg)}
 .blq .h{font:800 16px/1.1 var(--fd)}
 .blq .h small{display:block;font:500 12px/1.3 var(--ft);color:var(--mut)}
 .blq.ahora .h{color:var(--acc)}
 .blq.ahora .h::after{content:"Ahora";display:inline-block;margin-top:4px;font:700 11px/1 var(--ft);background:var(--acc);color:#fff;padding:3px 6px;border-radius:6px}
 .blq.pasado{opacity:.55}
 .cards{display:grid;gap:8px}
-.ses{--c:var(--Todos);display:grid;gap:4px;text-align:left;width:100%;padding:10px 12px;border-radius:12px;border:1.5px solid color-mix(in srgb,var(--c) 40%,var(--line));background:color-mix(in srgb,var(--c) 7%,var(--app));cursor:pointer}
+.ses{--c:var(--Todos);position:relative;overflow:hidden;display:grid;gap:3px;text-align:left;width:100%;padding:8px 12px 10px;border-radius:12px;border:1.5px solid color-mix(in srgb,var(--c) 40%,var(--line));background:color-mix(in srgb,var(--c) 7%,var(--app));cursor:pointer}
 .ses .r1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .cod{font:800 14px/1 var(--fd);background:var(--c);color:var(--app);padding:4px 7px;border-radius:6px}
 .sala{font-size:13px;color:var(--mut);font-weight:600}
 .est{margin-left:auto;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px}
 .est.ins{background:var(--oks);color:var(--ok)}.est.lleno{background:var(--soft);color:var(--mut)}.est.choque{background:var(--warns);color:var(--warn)}
-.ses .tit{font-weight:600;font-size:15px;line-height:1.3}
+.ses .tit{font-weight:600;font-size:15px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ses .oc{font-size:12px;color:var(--mut);font-weight:600}
+.ses .linea{position:absolute;left:0;bottom:0;height:3px;background:var(--c)}
 .cupo{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut)}
 .bar{flex:1;height:6px;border-radius:99px;background:var(--soft);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--c,var(--pri));border-radius:99px}
@@ -316,7 +340,7 @@ function termino(s) { const o = E.DIAS.findIndex(d => d.id === s.dia), a = E.DIA
 function enCurso(s) { return empezo(s) && !termino(s); }
 function inscritos(s) { const n = Math.min(s.ins, 40), k = (s.cod.charCodeAt(1) * 7 + +s.cod.slice(1)) % E.PART.length; return Array.from({ length: n }, (_, i) => E.PART[(k + i) % E.PART.length]); }
 
-const BASE = { rol: null, nombre: '', ins: ['C03', 'P38', 'T12'], espera: [], dia: 'mie', nivel: '', seg: 'escanear', ses: '', off: false, cola: [], pres: null, av: { on: true, min: 15 }, q: '', lugar: 'd3', cat: '', mias: true, extra: [] };
+const BASE = { rol: null, nombre: '', ins: ['C03', 'P38', 'T12'], espera: [], dia: 'mie', nivel: '', seg: 'escanear', ses: '', off: false, cola: [], pres: null, av: { on: true, min: 15 }, q: '', lugar: 'd3', cat: '', mias: true, extra: [], abq: {} };
 let st;
 try { st = Object.assign({}, BASE, JSON.parse(localStorage.getItem('edepa10-proto') || '{}')); } catch (e) { st = Object.assign({}, BASE); }
 if (!st.pres) st.pres = sembrar();
@@ -356,19 +380,33 @@ function tarjeta(s) {
   if (!s.cod) return `<div class="gen">${esc(s.tit)}<span>${esc(s.sala || 'Libre')}</span></div>`;
   const ch = choques(s), est = mio(s.id) ? '<span class="est ins">Inscrito</span>' : lleno(s) ? '<span class="est lleno">Lleno</span>' : ch.length ? '<span class="est choque">Choca con ' + esc(ch[0].cod) + '</span>' : '';
   const o = ocupados(s);
-  return `<button class="ses n-${s.nivel}" data-act="abrir" data-v="${s.id}"><span class="r1"><span class="cod">${s.cod}</span><span class="sala">${esc(s.sala)}</span>${est}</span>
-  <span class="tit">${esc(s.tit)}</span><span class="cupo"><span class="bar"><i style="width:${Math.min(100, o / s.cupo * 100)}%"></i></span>${o}/${s.cupo} cupos</span></button>`;
+  return `<button class="ses n-${s.nivel}" data-act="abrir" data-v="${s.id}"><span class="r1"><span class="cod">${s.cod}</span><span class="sala">${esc(s.sala)}</span><span class="oc">· ${o}/${s.cupo}</span>${est}</span>
+  <span class="tit">${esc(s.tit)}</span><span class="linea" style="width:${Math.min(100, o / s.cupo * 100)}%" title="${o} de ${s.cupo} cupos"></span></button>`;
+}
+function filtro(titulo, act, actual, ops) { // ops: [valor, texto, clase, cantidad|null]
+  const sel = ops.find(o => o[0] === actual) || ops[0];
+  return `<details class="filtro"><summary class="${sel[2] || ''}"><span>${titulo}:</span>${sel[2] ? '<i></i>' : ''}${esc(sel[1])}</summary><div class="lista">${ops.map(([v, t, c, k]) =>
+    `<button class="${c || ''}" data-act="${act}" data-v="${v}" aria-pressed="${v === actual}"${k === 0 ? ' disabled' : ''}>${c ? '<i></i>' : ''}${esc(t)}${k != null ? ` <small>${k}</small>` : ''}</button>`).join('')}</div></details>`;
+}
+const TIPOS = { P: ['ponencia', 'ponencias'], T: ['taller', 'talleres'], C: ['conferencia', 'conferencias'] };
+function resumen(l) {
+  return Object.entries(TIPOS).map(([t, [u, v]]) => { const k = l.filter(s => s.tipo === t).length; return k ? k + ' ' + (k === 1 ? u : v) : ''; }).filter(Boolean).join(' · ');
 }
 V.programa = () => {
   const delDia = E.SES.filter(s => s.dia === st.dia);
   const ses = delDia.filter(s => (!st.nivel || !s.cod || s.nivel === st.nivel || s.nivel === 'Todos'));
   const bl = [...new Set(ses.map(s => s.ini + '-' + s.fin))];
+  const grande = k => ses.filter(s => s.cod && s.ini + '-' + s.fin === k).length > 1;
+  const guia = bl.find(k => grande(k) && !termino(ses.find(s => s.ini + '-' + s.fin === k))) || '';
   return `<h2 class="t">Cronograma</h2><p class="lead">Tocá una sesión para ver el detalle e inscribirte. Los cupos son ficticios.</p>
   <div class="dias">${E.DIAS.map(d => `<button data-act="dia" data-v="${d.id}" aria-pressed="${d.id === st.dia}" class="${d.id === AHORA.dia ? 'hoy' : ''}"><b>${d.d}</b>${d.c}</button>`).join('')}</div>
-  <div class="chips"><button class="chip" data-act="nivel" data-v="" aria-pressed="${!st.nivel}">Todos</button>${NIVELES.map(n => { const k = delDia.filter(s => s.cod && s.nivel === n).length; return `<button class="chip n-${n}" data-act="nivel" data-v="${n}" aria-pressed="${st.nivel === n}"${k ? '' : ' disabled'}><i></i>${n} <small>${k}</small></button>`; }).join('')}</div>
+  ${filtro('Nivel', 'nivel', st.nivel, [['', 'Todos los niveles', '', delDia.filter(s => s.cod).length], ...NIVELES.map(n => [n, n, 'n-' + n, delDia.filter(s => s.cod && s.nivel === n).length])])}
   ${DIA[st.dia].nota ? `<p class="caja">${DIA[st.dia].n} ${DIA[st.dia].d}: ${DIA[st.dia].nota}</p>` : ''}
   ${bl.map(k => { const [i, f] = k.split('-'), l = ses.filter(s => s.ini === i && s.fin === f), x = l[0];
-    return `<div class="blq ${enCurso(x) ? 'ahora' : termino(x) ? 'pasado' : ''}"><div class="h">${i}<small>a ${f}</small></div><div class="cards">${l.map(tarjeta).join('')}</div></div>`; }).join('')}`;
+    const ses2 = l.filter(s => s.cod), abierto = ses2.length < 2 || (st.abq[st.dia + k] ?? k === guia);
+    const mias = ses2.filter(s => mio(s.id)).length;
+    const cab = ses2.length < 2 ? '' : `<button class="res" data-act="blq" data-v="${k}" aria-expanded="${abierto}"><span>${resumen(ses2)}</span><span class="pts">${[...new Set(ses2.map(s => s.nivel))].map(n => `<i class="n-${n}"></i>`).join('')}</span>${mias ? `<span class="yo">${mias === 1 ? 'Inscrito' : mias + ' inscritas'}</span>` : ''}</button>`;
+    return `<div class="blq ${enCurso(x) ? 'ahora' : termino(x) ? 'pasado' : ''}"><div class="h">${i}<small>a ${f}</small></div><div class="cards">${cab}${abierto ? l.map(tarjeta).join('') : ''}</div></div>`; }).join('')}`;
 };
 
 function hoja(s) {
@@ -432,7 +470,7 @@ V.mapa = () => {
 V.cerca = () => { const cats = [...new Set(E.SERVICIOS.map(s => s.cat))], l = E.SERVICIOS.filter(s => !st.cat || s.cat === st.cat);
   return `<h2 class="t">Cerca del campus</h2><p class="lead">Cajeros, comida, farmacias y buses.</p>
   <div class="caja warn"><b>Solo lugares verificados.</b> En la app real aparece un lugar cuando alguien de la organización lo visitó y anotó fecha y horario. Lo de abajo es un ejemplo del formato: todavía no hay nada verificado.</div>
-  <div class="chips"><button class="chip" data-act="cat" data-v="" aria-pressed="${!st.cat}">Todo</button>${cats.map(c => `<button class="chip" data-act="cat" data-v="${c}" aria-pressed="${st.cat === c}">${c}</button>`).join('')}</div>
+  ${filtro('Mostrar', 'cat', st.cat, [['', 'Todo', '', E.SERVICIOS.length], ...cats.map(c => [c, c, '', E.SERVICIOS.filter(s => s.cat === c).length])])}
   ${l.map(s => `<div class="srv"><div><b>${esc(s.n)}</b><span>${esc(s.cat)} · ${esc(s.d)}</span><span class="tag">Sin verificar</span></div><div class="m">${s.m} m<span style="display:block;font:500 12px var(--ft);color:var(--mut)">${Math.max(1, Math.round(s.m / 75))} min</span></div></div>`).join('')}`; };
 
 function sesionesEquipo() {
@@ -559,6 +597,7 @@ function irA(k) { if (k === 'ingreso') st.rol = null; st.abierta = ''; if (locat
 
 /* ---------- Eventos ---------- */
 document.addEventListener('click', e => {
+  document.querySelectorAll('details.filtro[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; });
   const a = e.target.closest('[data-act]');
   const nav = e.target.closest('#rev a[href^="#"]');
   if (nav && !a) { e.preventDefault(); irA(nav.getAttribute('href').slice(1)); return; }
@@ -572,6 +611,7 @@ document.addEventListener('click', e => {
     case 'salir': e.preventDefault(); irA('ingreso'); break;
     case 'dia': st.dia = v; render(); break;
     case 'nivel': st.nivel = v; render(); break;
+    case 'blq': { const k = st.dia + v, b = a.getAttribute('aria-expanded') === 'true'; st.abq[k] = !b; render(); break; }
     case 'cat': st.cat = v; render(); break;
     case 'mias': st.mias = !!v; render(); break;
     case 'abrir': st.abierta = v; render(); break;
