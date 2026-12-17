@@ -33,8 +33,7 @@ h1,h2,h3,p{margin:0}
 #rev a{color:inherit;text-decoration:none;display:block;padding:8px 10px;border-radius:10px;font-weight:600;font-size:15px}
 #rev a small{display:block;font-weight:400;opacity:.8;font-size:13px;line-height:1.35}
 #rev a:hover,#rev a[aria-current]{background:color-mix(in srgb,var(--on) 16%,transparent)}
-#rev a.no{opacity:.62}
-.bloq{text-align:center;padding-top:30px}.bloq svg{color:var(--mut);margin-bottom:6px}.bloq p{margin:8px 0}
+.per.mas{text-decoration:none;color:inherit;display:flex;gap:12px;align-items:center}.per.mas svg{width:24px;height:24px;flex:none;color:var(--pri)}
 #rev .nota{font-size:13px;line-height:1.45;opacity:.9;border-top:1px solid color-mix(in srgb,var(--on) 30%,transparent);padding-top:14px}
 .roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .roles button{min-height:44px;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--on) 45%,transparent);background:transparent;color:inherit;font-weight:600;cursor:pointer}
@@ -245,29 +244,33 @@ const NIVELES = ['Primaria', 'Secundaria', 'Universidad', 'Aplicaciones'];
 const ICO = {
   programa: 'M4 6h16M4 12h16M4 18h10', agenda: 'M7 3v3M17 3v3M4 8h16M5 5h14v15H5z', mapa: 'M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10zm0-8a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
   cerca: 'M4 10h16l-1.5-5h-13zM5 10v10h14V10M9 20v-5h6v5', qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2',
-  ahora: 'M3 12h4l3-7 4 14 3-7h4', asistencia: 'M5 12l4 4 10-10', datos: 'M4 5h16v14H4zM4 10h16M10 10v9', codigos: 'M15 7a4 4 0 1 1-3.9 5H4v3h3v2h3v-2'
+  ahora: 'M3 12h4l3-7 4 14 3-7h4', asistencia: 'M5 12l4 4 10-10', datos: 'M4 5h16v14H4zM4 10h16M10 10v9', mas: 'M5 12h.01M12 12h.01M19 12h.01', codigos: 'M15 7a4 4 0 1 1-3.9 5H4v3h3v2h3v-2'
 };
 const RUTAS = {
   ingreso: { t: 'Ingreso con código', r: [], nota: 'Código personal dado por la organización, sin cédula.' },
-  programa: { t: 'Cronograma semanal', r: ['participante', 'edecan', 'organizador'], nota: 'Días, niveles, cupo e inscripción con control de choques.' },
-  agenda: { t: 'Mi agenda y avisos', r: ['participante'], nota: 'Lo inscrito, avisos antes de cada actividad.' },
-  qr: { t: 'Mi QR', r: ['participante'], nota: 'QR personal para la lista presencial.' },
-  mapa: { t: 'Mapa y cómo llegar', r: ['participante', 'edecan'], nota: 'Edificios del croquis, distancia por GPS.' },
-  cerca: { t: 'Servicios cercanos', r: ['participante'], nota: 'Cajeros, comida, farmacias, buses: solo verificados.' },
+  programa: { t: 'Cronograma semanal', r: ['participante', 'edecan', 'organizador', 'admin'], nota: 'Días, niveles, cupo e inscripción con control de choques.' },
+  agenda: { t: 'Mi agenda y avisos', r: ['participante', 'edecan', 'organizador', 'admin'], nota: 'Lo inscrito, avisos antes de cada actividad.' },
+  qr: { t: 'Mi QR', r: ['participante', 'edecan', 'organizador', 'admin'], nota: 'QR personal para la lista presencial.' },
+  mapa: { t: 'Mapa y cómo llegar', r: ['participante', 'edecan', 'organizador', 'admin'], nota: 'Edificios del croquis, distancia por GPS.' },
+  cerca: { t: 'Servicios cercanos', r: ['participante', 'edecan', 'organizador', 'admin'], nota: 'Cajeros, comida, farmacias, buses: solo verificados.' },
   ahora: { t: 'Panel: qué pasa ahora', r: ['edecan', 'organizador', 'admin'], nota: 'Espacio disponible y edecán por sala.' },
   asistencia: { t: 'Asistencia', r: ['edecan', 'organizador', 'admin'], nota: 'Escanear QR, lista por nombre sin internet, código virtual.' },
   datos: { t: 'Exportar CSV', r: ['organizador', 'admin'], nota: 'Asistencia por día o por sesión.' },
   codigos: { t: 'Códigos y roles', r: ['admin'], nota: 'El rol va ligado al código.' },
+  mas: { t: 'Más', r: ['participante', 'edecan', 'organizador', 'admin'], nota: 'El resto de secciones del rol.' },
   flujo: { t: 'Diagrama de flujo', r: ['participante', 'edecan', 'organizador', 'admin'], nota: 'Ingreso, inscripción y asistencia.' }
 };
-const TABS = {
+// Todo lo que cada rol puede usar, en orden. Lo que no está aquí no existe para ese rol.
+const MENU = {
   participante: ['programa', 'agenda', 'mapa', 'cerca', 'qr'],
-  edecan: ['ahora', 'asistencia', 'programa', 'mapa'],
-  organizador: ['ahora', 'asistencia', 'programa', 'datos'],
-  admin: ['ahora', 'asistencia', 'datos', 'codigos']
+  edecan: ['ahora', 'asistencia', 'programa', 'agenda', 'qr', 'mapa', 'cerca'],
+  organizador: ['ahora', 'asistencia', 'programa', 'datos', 'agenda', 'qr', 'mapa', 'cerca'],
+  admin: ['ahora', 'asistencia', 'datos', 'codigos', 'programa', 'agenda', 'qr', 'mapa', 'cerca']
 };
+// Barra inferior: hasta 5; si hay más, las primeras 4 y «Más».
+const TABS = Object.fromEntries(Object.entries(MENU).map(([k, l]) => [k, l.length > 5 ? l.slice(0, 4).concat('mas') : l]));
 const ROLN = { participante: 'Participante', edecan: 'Edecán', organizador: 'Organización', admin: 'Administración' };
-const NAVN = { programa: 'Programa', agenda: 'Agenda', mapa: 'Mapa', cerca: 'Cerca', qr: 'Mi QR', ahora: 'Ahora', asistencia: 'Asistencia', datos: 'Exportar', codigos: 'Códigos' };
+const NAVN = { programa: 'Programa', agenda: 'Agenda', mapa: 'Mapa', cerca: 'Cerca', qr: 'Mi QR', ahora: 'Ahora', asistencia: 'Asistencia', datos: 'Exportar', codigos: 'Códigos', mas: 'Más' };
 
 // Asistencia sembrada (ficticia) en las sesiones que ya empezaron
 function sembrar() {
@@ -340,19 +343,19 @@ V.programa = () => {
 function hoja(s) {
   const staff = st.rol !== 'participante', ch = choques(s), o = ocupados(s), lugar = E.LUGARES.find(l => (l.salas || []).includes(s.sala));
   let acc = '';
-  if (staff) acc = `<a class="btn pri full" href="#asistencia" data-act="verasist" data-v="${s.id}">Tomar asistencia de ${s.cod}</a>`;
-  else if (termino(s)) acc = `<button class="btn full" disabled>Esta sesión ya terminó</button>`;
+  const tomar = staff && (st.rol !== 'edecan' || s.edecan === yo().nombre) ? `<a class="btn full" href="#asistencia" data-act="verasist" data-v="${s.id}">Tomar asistencia de ${s.cod}</a>` : '';
+  if (termino(s)) acc = `<button class="btn full" disabled>Esta sesión ya terminó</button>`;
   else if (mio(s.id)) acc = `<button class="btn full" data-act="baja" data-v="${s.id}">Cancelar mi inscripción</button>`;
   else if (lleno(s)) acc = st.espera.includes(s.id) ? `<p class="caja">Estás en la lista de espera. Te avisamos si se libera un cupo.</p>` : `<p class="caja"><b>Sin cupo.</b> Podés anotarte en la lista de espera.</p><button class="btn full" data-act="espera" data-v="${s.id}">Unirme a la lista de espera</button>`;
   else if (ch.length) acc = `<div class="caja warn"><b>Choque de horario.</b> Ya estás en ${ch.map(c => esc(c.cod + ' (' + c.ini + ' a ' + c.fin + ', ' + c.sala + ')')).join(' y ')}. Solo podés estar en una sesión a la vez.</div><button class="btn acc full" data-act="cambiar" data-v="${s.id}">Cambiarme a ${s.cod}</button>`;
   else acc = `<button class="btn pri full" data-act="alta" data-v="${s.id}">Inscribirme</button>`;
-  const virt = !staff && s.virtual && enCurso(s) ? `<form class="caja" id="f-virt" data-v="${s.id}"><b>¿Estás en línea?</b> Escribí el código que se muestra en la transmisión.<div class="fila" style="margin-top:8px"><input class="in" id="cvirt" inputmode="numeric" maxlength="6" placeholder="6 dígitos"><button class="btn pri">Registrar</button></div></form>` : '';
+  const virt = s.virtual && enCurso(s) ? `<form class="caja" id="f-virt" data-v="${s.id}"><b>¿Estás en línea?</b> Escribí el código que se muestra en la transmisión.<div class="fila" style="margin-top:8px"><input class="in" id="cvirt" inputmode="numeric" maxlength="6" placeholder="6 dígitos"><button class="btn pri">Registrar</button></div></form>` : '';
   return `<div class="velo" data-act="cerrar"><div class="hoja n-${s.nivel}" role="dialog" aria-modal="true" aria-labelledby="h-t">
   <div class="asa"></div><div class="r1" style="display:flex;gap:8px;align-items:center"><span class="cod">${s.cod}</span><span class="sala">${s.tipo === 'P' ? 'Ponencia' : s.tipo === 'T' ? 'Taller' : 'Conferencia'} · ${s.nivel === 'Todos' ? 'Todo público' : s.nivel}</span></div>
   <h3 id="h-t">${esc(s.tit)}</h3>
   <dl class="dl"><dt>Cuándo</dt><dd>${DIA[s.dia].n} ${DIA[s.dia].d}, ${s.ini} a ${s.fin}</dd><dt>Dónde</dt><dd>${esc(s.sala)}</dd><dt>Ponente</dt><dd>${esc(s.ponente)} <span style="color:var(--mut);font-weight:400">(ficticio)</span></dd><dt>Modera</dt><dd>${esc(s.modera)}</dd>${staff ? `<dt>Edecán</dt><dd>${esc(s.edecan)}</dd>` : ''}</dl>
   <div class="cupo" style="--c:var(--pri)"><span class="bar"><i style="width:${Math.min(100, o / s.cupo * 100)}%"></i></span><b>${Math.max(0, s.cupo - o)} cupos libres</b> de ${s.cupo}</div>
-  ${acc}${virt}
+  ${acc}${virt}${tomar}
   ${lugar ? `<a class="btn full" href="#mapa" data-act="lugar" data-v="${lugar.id}">Ver en el mapa</a>` : ''}
   <button class="btn full" data-act="cerrar" style="border-color:var(--line);color:var(--mut)">Cerrar</button></div></div>`;
 }
@@ -370,7 +373,7 @@ V.agenda = () => {
 };
 
 V.qr = () => { const y = yo(); return `<h2 class="t">Mi QR</h2><p class="lead">Mostralo al edecán en la puerta de cada sala. Funciona sin internet.</p>
-  <div class="qrc"><div class="qr" id="qrbox"></div><b>${esc(y.nombre || '')}</b><span>${esc(y.pid || '')} · participante (ficticio)</span></div>
+  <div class="qrc"><div class="qr" id="qrbox"></div><b>${esc(y.nombre || '')}</b><span>${esc(y.pid || '')} · ${ROLN[st.rol].toLowerCase()} (ficticio)</span></div>
   <p class="caja" style="margin-top:12px">Subí el brillo de la pantalla si el lector no lo toma. El QR lleva una firma: no sirve copiarlo con otro nombre.</p>`; };
 
 const LAT0 = 9.855532, LNG0 = -83.911351, PX0 = [673, 644];
@@ -465,48 +468,42 @@ const FLUJOS = [
   ['Inscripción a una ponencia', [['Elige una sesión del cronograma', ''], ['¿Queda cupo?', 'No: ofrecer lista de espera', 1], ['¿Choca con algo de su agenda?', 'Sí: mostrar el choque y ofrecer cambiar', 1], ['Se reserva el cupo en una sola operación', 'Dos personas no pueden tomar el último cupo'], ['Queda en Mi agenda y se programa el aviso', '', 2]]],
   ['Asistencia', [['El edecán elige su sesión', 'Solo las salas que tiene asignadas'], ['Escanea el QR, busca por nombre o se usa el código virtual', ''], ['¿Está inscrito y no marcado?', 'No: avisar sin duplicar', 1], ['¿Hay internet?', 'No: se guarda en el teléfono y se envía después', 1], ['Se registra con método y hora', 'Exportable a CSV', 2]]]
 ];
+V.mas = () => `<h2 class="t">Más</h2><p class="lead">Otras secciones de tu código.</p>
+  ${MENU[st.rol].filter(k => !TABS[st.rol].includes(k)).map(k => `<a class="per mas" href="#${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICO[k]}"/></svg><div><b>${RUTAS[k].t}</b><span>${RUTAS[k].nota}</span></div></a>`).join('')}`;
 V.flujo = () => `<h2 class="t">Diagrama de flujo</h2><p class="lead">Los tres recorridos principales. En el repositorio va también en Mermaid.</p>
   ${FLUJOS.map(([t, p]) => `<div class="flujo"><h3>${t}</h3>${p.map(([a, b, k], i) => `${i ? '<div class="flecha"></div>' : ''}<div class="nodo ${k === 1 ? 'dec' : k === 2 ? 'fin' : ''}">${esc(a)}${b ? `<small>${esc(b)}</small>` : ''}</div>`).join('')}</div>`).join('')}`;
 
 /* ---------- Render ---------- */
 const EQ = ['edecan', 'organizador', 'admin'];
-const ACC = { alta: ['participante'], cambiar: ['participante'], baja: ['participante'], espera: ['participante'], verasist: EQ, seg: EQ, simscan: EQ, marcar: EQ, mias: ['edecan'], copiar: ['organizador', 'admin'], gen: ['admin'] };
+const ACC = { verasist: EQ, seg: EQ, simscan: EQ, marcar: EQ, mias: ['edecan'], copiar: ['organizador', 'admin'], gen: ['admin'] };
 const puede = a => !ACC[a] || ACC[a].includes(st.rol);
-const quienes = l => l.map(k => ROLN[k]).join(', ');
-function permitido(r) { return r === 'ingreso' || (st.rol && RUTAS[r] && RUTAS[r].r.includes(st.rol)); }
+function permitido(r) { return r === 'ingreso' || (!!st.rol && (MENU[st.rol].includes(r) || r === 'flujo' || (r === 'mas' && TABS[st.rol].includes('mas')))); }
 function render() {
   let r = ruta();
   if (!RUTAS[r]) r = 'ingreso';
   if (r !== 'ingreso' && !st.rol) r = 'ingreso';
-  const bloq = !permitido(r);
-  $('#scr').innerHTML = bloq ? bloqueo(r) : V[r]();
-  $('#tabs').innerHTML = st.rol && r !== 'ingreso' ? TABS[st.rol].map(t => `<a href="#${t}" ${t === r ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICO[t]}"/></svg>${NAVN[t]}</a>`).join('') : '';
+  if (!permitido(r)) { history.replaceState(null, '', '#' + TABS[st.rol][0]); r = TABS[st.rol][0]; }
+  $('#scr').innerHTML = V[r]();
+  $('#tabs').innerHTML = st.rol && r !== 'ingreso' ? TABS[st.rol].map(t => `<a href="#${t}" ${t === r || (t === 'mas' && !TABS[st.rol].includes(r) && r !== 'flujo') ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICO[t]}"/></svg>${NAVN[t]}</a>`).join('') : '';
   $('#tabs').hidden = !st.rol || r === 'ingreso';
   $('#quien').innerHTML = st.rol ? `<strong>${esc(yo().nombre)}</strong>${ROLN[st.rol]} · <a href="#ingreso" data-act="salir" style="color:var(--pri)">Salir</a>` : '';
   $('#capa').innerHTML = st.abierta && S[st.abierta] ? hoja(S[st.abierta]) : '';
-  if (r === 'qr' && !bloq && window.qrcode) { const y = yo(); const q = qrcode(0, 'M'); q.addData('EDEPA10-DEMO|' + y.pid + '|firma-ejemplo'); q.make(); $('#qrbox').innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); }
+  if (r === 'qr' && window.qrcode) { const y = yo(); const q = qrcode(0, 'M'); q.addData('EDEPA10-DEMO|' + y.pid + '|firma-ejemplo'); q.make(); $('#qrbox').innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); }
   revisar(r);
   guardar();
 }
-function bloqueo(r) {
-  return `<div class="bloq"><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-  <h2 class="t">Sin acceso</h2><p class="lead"><b>${RUTAS[r].t}</b> es solo para: ${quienes(RUTAS[r].r)}.</p>
-  <p>Tu código es de <b>${ROLN[st.rol]}</b>. El rol va ligado al código que entrega la organización; no se puede cambiar desde la app.</p>
-  <a class="btn pri full" href="#${TABS[st.rol][0]}">Volver a ${NAVN[TABS[st.rol][0]]}</a>
-  <p style="font-size:13px;color:var(--mut);margin-top:10px">En la versión con Firebase este bloqueo también está en las reglas de la base de datos: aunque alguien fuerce la pantalla, el servidor rechaza la lectura o escritura.</p></div>`;
-}
 function revisar(r) {
   $('#roles').innerHTML = Object.entries(ROLN).map(([k, v]) => `<button data-act="rol" data-v="${k}" aria-pressed="${st.rol === k}">${v}</button>`).join('');
-  const grupos = [['Entrada', ['ingreso']], ['Participantes', ['programa', 'agenda', 'qr', 'mapa', 'cerca']], ['Equipo', ['ahora', 'asistencia', 'datos', 'codigos']], ['Documentación', ['flujo']]];
-  $('#mapa-rev').innerHTML = grupos.map(([g, l]) => `<h2 style="margin-top:10px">${g}</h2>${l.map(k => { const ok = !st.rol || k === 'ingreso' || permitido(k); return `<a href="#${k}" class="${ok ? '' : 'no'}" ${k === r ? 'aria-current="page"' : ''}>${ok ? '' : '🔒 '}${RUTAS[k].t}<small>${ok ? RUTAS[k].nota : 'Solo ' + quienes(RUTAS[k].r) + '. Con este código se ve bloqueada.'}</small></a>`; }).join('')}`).join('');
-  $('#ir').innerHTML = grupos.flatMap(([g, l]) => l).map(k => `<option value="${k}" ${k === r ? 'selected' : ''}>${!st.rol || k === 'ingreso' || permitido(k) ? '' : '🔒 '}${RUTAS[k].t}</option>`).join('');
+  const grupos = [['Entrada', ['ingreso']], ['Participantes', ['programa', 'agenda', 'qr', 'mapa', 'cerca']], ['Equipo', ['ahora', 'asistencia', 'datos', 'codigos']], ['Documentación', ['flujo']]]
+    .map(([g, l]) => [g, l.filter(k => k === 'ingreso' || k === 'flujo' || (st.rol && MENU[st.rol].includes(k)))]).filter(([g, l]) => l.length);
+  $('#mapa-rev').innerHTML = grupos.map(([g, l]) => `<h2 style="margin-top:10px">${g}</h2>${l.map(k => `<a href="#${k}" ${k === r ? 'aria-current="page"' : ''}>${RUTAS[k].t}<small>${RUTAS[k].nota}</small></a>`).join('')}`).join('');
+  $('#ir').innerHTML = grupos.flatMap(([g, l]) => l).concat(r === 'mas' ? ['mas'] : []).map(k => `<option value="${k}" ${k === r ? 'selected' : ''}>${RUTAS[k].t}</option>`).join('');
 }
 function entrar(cod) {
   const c = [...E.CODIGOS, ...st.extra].find(x => x.c === cod.trim().toUpperCase());
   if (!c) { $('#err').textContent = 'Ese código no existe o fue desactivado. Revisalo o pedí ayuda en la mesa de inscripción.'; return; }
   st.rol = c.rol; location.hash = TABS[c.rol][0]; render();
 }
-function rolPara(k) { const r = RUTAS[k]; if (!r || !r.r.length) return null; return st.rol && r.r.includes(st.rol) ? st.rol : r.r[0]; }
 function irA(k) { if (k === 'ingreso') st.rol = null; st.abierta = ''; if (location.hash.slice(1) === k) render(); else location.hash = k; }
 
 /* ---------- Eventos ---------- */
@@ -516,7 +513,7 @@ document.addEventListener('click', e => {
   if (nav && !a) { e.preventDefault(); irA(nav.getAttribute('href').slice(1)); return; }
   if (!a) return;
   const v = a.dataset.v, s = S[v];
-  if (!puede(a.dataset.act)) { e.preventDefault(); toast('Sin permiso', 'Esta acción es solo para: ' + quienes(ACC[a.dataset.act]) + '.'); return; }
+  if (!puede(a.dataset.act)) { e.preventDefault(); return; } // acción ajena al rol: se ignora sin mostrar nada
   switch (a.dataset.act) {
     case 'usar': $('#codigo').value = v; entrar(v); break;
     case 'rol': st.abierta = ''; entrar(E.CODIGOS.find(c => c.rol === v).c); break;
@@ -556,7 +553,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('submit', e => {
   e.preventDefault();
   if (e.target.id === 'f-in') entrar($('#codigo').value);
-  if (e.target.id === 'f-virt' && st.rol === 'participante') { const s = S[e.target.dataset.v], ok = $('#cvirt').value === codigoVirtual(s.id, Date.now());
+  if (e.target.id === 'f-virt') { const s = S[e.target.dataset.v], ok = $('#cvirt').value === codigoVirtual(s.id, Date.now());
     toast(ok ? 'Asistencia virtual registrada' : 'Código incorrecto o vencido', ok ? s.cod : 'Pedí el código que se muestra ahora en la transmisión.'); }
 });
 document.addEventListener('change', e => {

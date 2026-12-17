@@ -231,9 +231,9 @@ window.EDEPA = (function () {
 
   const CODIGOS = [
     { c: 'P-4821-DEMO', rol: 'participante', nombre: 'Lucía Campos Salas', pid: 'P-1042' },
-    { c: 'E-1307-DEMO', rol: 'edecan', nombre: 'Carla Mora' },
-    { c: 'O-5520-DEMO', rol: 'organizador', nombre: 'Mario Quesada' },
-    { c: 'A-9001-DEMO', rol: 'admin', nombre: 'Sara Navarro' }
+    { c: 'E-1307-DEMO', rol: 'edecan', nombre: 'Carla Mora', pid: 'E-2001' },
+    { c: 'O-5520-DEMO', rol: 'organizador', nombre: 'Mario Quesada', pid: 'O-3001' },
+    { c: 'A-9001-DEMO', rol: 'admin', nombre: 'Sara Navarro', pid: 'A-4001' }
   ];
 
   return { DIAS, SES, PART, LUGARES, SERVICIOS, CODIGOS, EDECANES };
